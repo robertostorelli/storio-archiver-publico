@@ -145,4 +145,4 @@ def test_tag_publica_os_pacotes_em_releases() -> None:
     build = BUILD.read_text(encoding="utf-8")
     assert "needs: pacote" in build and "startsWith(github.ref, 'refs/tags/v')" in build
     assert "gh release create" in build and "CHANGELOG.md" in build and "--prerelease" in build
-    assert "contents: write" in build
+    assert "contents: write" in build and "publicar_versao" in build
