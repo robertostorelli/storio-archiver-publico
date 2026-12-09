@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Símbolo do Storio (três linhas de ponto e barra, a do meio invertida) em teal #39bcb7 sobre o
+       azul-noite #020d1f. Medidas tiradas de src/storio_archiver/web/static/img/icon.png (512x512). -->
+  <rect width="512" height="512" rx="112" fill="#020d1f"/>
+  <g fill="#39bcb7">
+    <circle cx="148.5" cy="179.5" r="23"/>
+    <rect x="200.5" y="156.5" width="185" height="46"/>
+    <rect x="125.5" y="232.5" width="185" height="46"/>
+    <circle cx="362.5" cy="255.5" r="23"/>
+    <circle cx="148.5" cy="331.5" r="23"/>
+    <rect x="200.5" y="308.5" width="185" height="46"/>
+  </g>
+</svg>

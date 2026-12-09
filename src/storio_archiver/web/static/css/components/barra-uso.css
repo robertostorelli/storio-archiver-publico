@@ -1,0 +1,34 @@
+/* Barra de uso: <progress> (com aria-label) sobre trilho surface-3, preenchida na cor do texto (teal). */
+.uso {
+  display: flex;
+  flex-direction: column;
+  gap: .3125rem;
+  min-inline-size: 7.5rem;
+}
+
+.uso-barra {
+  display: block;
+  inline-size: 100%;
+  block-size: .375rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  color: var(--accent);
+  overflow: hidden;
+  appearance: none;
+}
+
+.uso-barra::-webkit-progress-bar {
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+}
+
+.uso-barra::-webkit-progress-value {
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}
+
+.uso-barra::-moz-progress-bar {
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}

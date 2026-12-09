@@ -1,0 +1,14 @@
+{# Varredura: os quatro cartões de scan.counts («--» antes da primeira varredura). #}
+{% set contagem = app.scan.counts or {} %}
+{% set nunca = not app.scan.scan_no %}
+<section class="area-numeros numeros" aria-labelledby="numeros-varredura-titulo">
+  <h2 class="sr-only" id="numeros-varredura-titulo">{{ t("Resumo") }}</h2>
+  <div class="numeros-grade">
+    {% for chave, rotulo in (("total", t("Total")), ("logged", t("Já arquivadas ou logadas")), ("pending", t("Pendentes")), ("in_sheet", t("Na planilha"))) %}
+    <article class="numero">
+      <h3 class="numero-rotulo">{{ rotulo }}</h3>
+      <p class="numero-valor" data-texto="scan.counts.{{ chave }}">{{ "--" if nunca else numero(contagem.get(chave, 0)) }}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>

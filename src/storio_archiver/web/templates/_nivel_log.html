@@ -1,0 +1,51 @@
+{% from "_pagina.html" import tokens with context %}
+{# Nível do log (area-nivel): formulário só para o papel local, níveis em leitura para os outros; `volta` diz para onde voltar. #}
+{% set niveis_agora = app.settings.log_levels or {} %}
+<section class="area-nivel painel" aria-labelledby="nivel-log-titulo">
+  <header class="painel-topo"><h2 id="nivel-log-titulo">{{ t("Nível do log") }}</h2></header>
+  <div class="painel-corpo">
+    <dl class="pares niveis-atuais">
+      {% for chave, nome in destinos %}
+      <dt>{{ t(nome) }}</dt>
+      <dd><span class="mono">{{ niveis_agora.get(chave, "") }}</span>{% if chave in voltas %} <span class="etiqueta atencao volta-nivel">{{ t("Volta para {nivel} às {hora}", nivel=voltas[chave].nivel, hora=voltas[chave].hora) }}</span>{% endif %}</dd>
+      {% endfor %}
+    </dl>
+    {% if acesso.is_local %}
+    <form method="post" action="/configuracoes/log">
+      {{ tokens() }}
+      <input type="hidden" name="next" value="{{ volta }}">
+      <div class="linha-campos">
+        <div class="campo">
+          <label class="rotulo" for="log-destino">{{ t("Destino") }}</label>
+          <select class="selecao" id="log-destino" name="destino">
+            {% for chave, nome in destinos %}
+            <option value="{{ chave }}">{{ t(nome) }} ({{ niveis_agora.get(chave, "") }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="campo">
+          <label class="rotulo" for="log-nivel">{{ t("Nível") }}</label>
+          <select class="selecao" id="log-nivel" name="nivel">
+            {% for nome in niveis %}
+            <option value="{{ nome }}"{% if nome == "INFO" %} selected{% endif %}>{{ nome }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="campo">
+          <label class="rotulo" for="log-duracao">{{ t("Por quanto tempo") }}</label>
+          <select class="selecao" id="log-duracao" name="duracao">
+            {% for valor, rotulo in (("", t("Até fechar o app")), ("15", t("15 minutos")), ("60", t("1 hora")), ("240", t("4 horas"))) %}
+            <option value="{{ valor }}">{{ rotulo }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <label class="marcar"><input type="checkbox" name="guardar" value="1">{{ t("Guardar no config.ini") }}</label>
+      <div class="botoes linha-acoes">
+        <button type="submit" class="botao" name="acao" value="aplicar">{{ t("Aplicar") }}</button>
+        <button type="submit" class="botao fantasma" name="acao" value="padrao" formnovalidate>{{ t("Voltar ao padrão agora") }}</button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</section>

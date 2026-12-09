@@ -1,0 +1,19 @@
+{# Estados no servidor: lê um caminho do retrato, escreve os data-<nome> do data-marca e o texto de estado traduzido. #}
+{% macro ler(raiz, caminho) -%}
+{%- set ns = namespace(valor=raiz) -%}
+{%- for pedaco in caminho.split(".") -%}
+{%- set ns.valor = ns.valor[pedaco] if (ns.valor is mapping and pedaco in ns.valor) else none -%}
+{%- endfor -%}
+{%- if ns.valor is sameas true %}true{% elif ns.valor is sameas false %}false{% elif ns.valor is none %}{% else %}{{ ns.valor }}{% endif -%}
+{%- endmacro %}
+
+{# data-marca="nome:caminho ..." e, já preenchido, cada data-<nome> (a mesma regra do vivo.js) #}
+{% macro marca(raiz, pares) -%}
+data-marca="{{ pares }}"
+{%- for par in pares.split() %}{% set partes = par.split(":", 1) %} data-{{ partes[0] }}="{{ ler(raiz, partes[1]) }}"{% endfor %}
+{%- endmacro %}
+
+{# texto de estado no idioma da página (código + parâmetros); sem tradução, o português do retrato #}
+{% macro texto(caminho, raiz=none) -%}
+{{- estado(caminho, raiz) if raiz is not none else estado(caminho) -}}
+{%- endmacro %}

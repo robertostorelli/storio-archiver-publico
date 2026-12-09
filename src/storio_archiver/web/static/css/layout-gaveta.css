@@ -1,0 +1,127 @@
+/* Faixa estreita da janela (< 47.5em): barra de topo de 3.625rem e a barra lateral como gaveta (até
+   19.375rem, fundo escuro atrás, com o botão de fechar). Sem JavaScript a gaveta abre por #menu (:target); com JavaScript,
+   por classe no <html> (fecha no X, no fundo e no Esc, e a página não rola). */
+.topo,
+.lateral-fechar {
+  display: none;
+}
+
+@media (max-width: 47.49em) {
+  .topo {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-block-size: var(--topbar-height);
+    padding-inline: .75rem;
+    background: var(--side-bg);
+    border-block-end: var(--line) solid var(--side-line);
+    color: var(--side-text);
+  }
+
+  .topo-botao {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--touch);
+    min-block-size: var(--touch);
+    border: var(--line) solid var(--side-line);
+    border-radius: var(--radius-sm);
+    color: var(--side-text);
+  }
+
+  .topo-botao:hover {
+    background: var(--side-hover);
+    color: var(--on-accent);
+  }
+
+  .topo-marca {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-inline-size: 0;
+    min-block-size: var(--touch);
+  }
+
+  .topo-marca:hover {
+    text-decoration: none;
+  }
+
+  .topo-marca img {
+    inline-size: auto;
+    block-size: 1.625rem;
+  }
+
+  .topo-estado {
+    display: flex;
+    align-items: center;
+    margin-inline-start: auto;
+  }
+
+  .lateral-fechar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--touch);
+    min-block-size: var(--touch);
+    border: var(--line) solid var(--side-line);
+    border-radius: var(--radius-sm);
+    color: var(--side-text);
+  }
+
+  .lateral-fechar:hover {
+    background: var(--side-hover);
+    color: var(--on-accent);
+  }
+
+  .lateral {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 50;
+    inline-size: min(19.375rem, 86vw);
+    padding: .875rem .875rem 1.125rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: var(--shadow-drawer);
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform var(--slide) ease, visibility 0s linear var(--slide);
+  }
+
+  .lateral:target,
+  .menu-aberto .lateral {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--slide) ease;
+  }
+
+  .menu-fundo {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--backdrop);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--slide) ease;
+  }
+
+  .lateral:target ~ .menu-fundo,
+  .menu-aberto .menu-fundo {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .menu-travado,
+  .menu-travado body {
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 47.5em) {
+  .menu-fundo {
+    display: none;
+  }
+}

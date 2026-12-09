@@ -1,0 +1,83 @@
+{% from "_icones.html" import icone %}
+{# Shell: barra de topo (faixa estreita) e barra lateral, que vira gaveta, trilho de ícones ou
+   barra completa conforme a largura. Sem JavaScript a gaveta abre por #menu (:target). #}
+{% set cfg_menu = app.settings if app is defined and app.settings is defined and app.settings else none %}
+<header class="topo" role="banner">
+  <a class="topo-botao" href="#menu" data-menu-abrir aria-controls="menu" aria-label="{{ t('Abrir o menu') }}">{{ icone("menu") }}</a>
+  <a class="topo-marca" href="/gravacao">
+    <img src="/static/img/storio-logo-app.png" alt="Storio" width="529" height="150">
+    <span class="marca-produto">Archiver</span>
+  </a>
+  <span class="topo-estado" data-vivo="parado"><span class="ponto-vivo"></span><span class="sr-only" data-vivo-texto>{{ t("Sem atualização ao vivo") }}</span></span>
+</header>
+
+<aside class="lateral" id="menu" aria-label="{{ t('Menu') }}">
+  <div class="lateral-topo">
+    <a class="marca" href="/gravacao">
+      <img class="marca-logo" src="/static/img/storio-logo-app.png" alt="Storio" width="529" height="150">
+      <img class="marca-simbolo" src="/static/img/icon.png" alt="Storio" width="512" height="512">
+      <span class="marca-linha"><span class="marca-produto">Archiver</span><span class="marca-versao">{{ versao }}</span></span>
+    </a>
+    <a class="lateral-fechar" href="#conteudo" data-menu-fechar aria-label="{{ t('Fechar o menu') }}">{{ icone("fechar") }}</a>
+  </div>
+
+  <div class="estado-caixa" data-vivo="parado">
+    <span class="rotulo-secao">{{ t("Acesso") }}</span>
+    <span class="estado-nome">{{ t(papel) }}</span>
+    {% if not acesso.can_control %}
+    <span class="etiqueta atencao estado-somente">{{ icone("cadeado") }}{{ t("Somente acompanhar") }}</span>
+    {% endif %}
+    <div class="estado-linha">
+      <span class="ponto-vivo"></span>
+      <div class="estado-detalhe">
+        <span class="estado-texto" data-vivo-texto>{{ t("Sem atualização ao vivo") }}</span>
+        {% if cfg_menu %}
+        <dl class="estado-situacao" aria-label="{{ t('Situação') }}">
+          <div class="situacao-linha">
+            <dt>{{ t("P5") }}</dt>
+            <dd data-texto="settings.ssh_text" data-traduz>{{ estado("settings.ssh_text") }}</dd>
+          </div>
+          <div class="situacao-linha">
+            <dt>{{ t("Agendador") }}</dt>
+            {% set partes = t("Agendador ligado, {inicio} às {fim}").replace("{fim}", "{inicio}").split("{inicio}") %}
+            {% set partes = partes if partes | length == 3 else [partes | join(" "), " ", ""] %}
+            <dd>
+              <span data-mostra="settings.scheduler_enabled"{% if not cfg_menu.scheduler_enabled %} hidden{% endif %}>{{ partes[0] }}<span class="mono" data-texto="settings.scheduler_start">{{ cfg_menu.scheduler_start }}</span>{{ partes[1] }}<span class="mono" data-texto="settings.scheduler_end">{{ cfg_menu.scheduler_end }}</span>{{ partes[2] }}</span>
+              <span data-esconde="settings.scheduler_enabled"{% if cfg_menu.scheduler_enabled %} hidden{% endif %}>{{ t("Agendador desligado") }}</span>
+            </dd>
+          </div>
+        </dl>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <nav class="menu" aria-label="{{ t('Principal') }}">
+    {% for item in menu %}
+    {% if item.enabled %}
+    <a class="menu-item{{ ' ativo' if pagina == item.key }}" href="{{ item.href }}"{% if pagina == item.key %} aria-current="page"{% endif %}>{{ icone(item.icon) }}<span class="menu-nome">{{ t(item.label) }}</span></a>
+    {% else %}
+    <span class="menu-item desligado" aria-disabled="true">{{ icone(item.icon) }}<span class="menu-nome">{{ t(item.label) }}<span class="sr-only"> ({{ t("em breve") }})</span></span><span class="menu-selo" aria-hidden="true">{{ t("em breve") }}</span></span>
+    {% endif %}
+    {% endfor %}
+  </nav>
+
+  <div class="lateral-fim">
+    <button type="button" class="menu-item so-com-js" data-abre-dialogo="atalhos">{{ icone("teclado") }}<span class="menu-nome">{{ t("Mostrar os atalhos") }}</span></button>
+    <form class="idioma" method="post" action="/idioma" aria-label="{{ t('Idioma') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <input type="hidden" name="next" value="{{ acesso.path }}">
+      {% for codigo, nome in idiomas %}
+      {% if not loop.first %}<span class="idioma-separador" aria-hidden="true">·</span>{% endif %}
+      <button type="submit" class="idioma-opcao" name="idioma" value="{{ codigo }}" lang="{{ codigo }}"{% if codigo == lang %} aria-current="true" disabled{% endif %}><span class="idioma-longo">{{ nome }}</span><span class="idioma-curto" aria-hidden="true">{{ codigo[:2] | upper }}</span></button>
+      {% endfor %}
+    </form>
+    {% if not acesso.is_local %}
+    <form class="sair" method="post" action="/sair">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <button type="submit" class="menu-item">{{ icone("sair") }}<span class="menu-nome">{{ t("Sair") }}</span></button>
+    </form>
+    {% endif %}
+  </div>
+</aside>
+<a class="menu-fundo" href="#conteudo" tabindex="-1" aria-hidden="true" data-menu-fechar></a>

@@ -1,0 +1,31 @@
+/* Ultrawide (proporção de ao menos 21:9, janela de ao menos 2400 px e altura de ao menos 600 px):
+   na Gravação o console vira uma coluna de log à direita, de cima a baixo, e a página cabe na altura.
+   Em 32:9 a coluna de log tem teto e o bento fica centralizado entre o menu e o log. As outras
+   páginas usam a faixa normal (f4 ou f5), com o teto de largura (bento.css). Vence f4 e f5. */
+@media (min-aspect-ratio: 21/9) and (min-width: 150em) and (min-height: 37.5em) {
+  .bento.pagina-gravacao {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) var(--log-col);
+    grid-template-rows: repeat(6, auto) minmax(0, 1fr);
+    grid-template-areas:
+      "cab cab cab console" "avisos avisos avisos console" "resultado resultado resultado console"
+      "numeros numeros numeros console" "item item acoes console" "item item agendador console"
+      "config config config console";
+    min-block-size: calc(100vh - 2 * var(--pad-page-block));
+    min-block-size: calc(100dvh - 2 * var(--pad-page-block));
+  }
+
+  .bento.pagina-gravacao > .area-config {
+    align-self: start;
+  }
+}
+
+@media (min-aspect-ratio: 32/9) and (min-width: 150em) and (min-height: 37.5em) {
+  .bento.pagina-gravacao {
+    grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 36rem)) minmax(0, 1fr) var(--log-col);
+    grid-template-areas:
+      ". cab cab cab . console" ". avisos avisos avisos . console" ". resultado resultado resultado . console"
+      ". numeros numeros numeros . console" ". item item acoes . console" ". item item agendador . console"
+      ". config config config . console";
+    max-inline-size: none;
+  }
+}

@@ -1,0 +1,113 @@
+/* Console de log: linhas em mono, coloridas por nível, com rolagem própria. A janela de linhas
+   não tem altura natural: ocupa o que o bento der (e no mínimo o que a página reservar). O botão
+   Pausar/Continuar (data-pausa, aria-pressed) e, no Log em inglês, a descrição do código. */
+.console {
+  min-block-size: var(--console-min);
+}
+
+.console-janela {
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: 8rem;
+  background: var(--field);
+}
+
+.console-linhas {
+  position: absolute;
+  inset: 0;
+  padding-block: .625rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  line-height: 1.6;
+  scrollbar-color: var(--surface-3) transparent;
+}
+
+/* sem JavaScript, a rolagem já abre no fim (as linhas mais novas ficam embaixo) */
+.sem-js .console-linhas {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.console-linhas:focus-visible {
+  outline-offset: -.125rem;
+}
+
+.log-linha {
+  padding-inline: var(--pad-panel);
+  border-inline-start: .125rem solid transparent;
+  color: var(--text-dim);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.log-linha:hover {
+  background: var(--side-hover);
+}
+
+.nivel-trace {
+  color: var(--text-faint);
+}
+
+.nivel-debug {
+  color: var(--text-dim);
+}
+
+.nivel-info {
+  color: var(--text);
+}
+
+.nivel-success {
+  color: var(--good);
+}
+
+.nivel-warning {
+  border-inline-start-color: var(--warn);
+  color: var(--warn);
+}
+
+.nivel-error {
+  border-inline-start-color: var(--danger);
+  color: var(--danger);
+}
+
+.nivel-critical {
+  border-inline-start-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+.console-vazio {
+  position: absolute;
+  inset: 0;
+}
+
+/* pausa: o ícone e o rótulo seguem o aria-pressed (o rótulo o JavaScript troca) */
+[data-pausa] .icone:nth-of-type(2),
+[data-pausa][aria-pressed="true"] .icone:nth-of-type(1) {
+  display: none;
+}
+
+[data-pausa][aria-pressed="true"] .icone:nth-of-type(2) {
+  display: inline-block;
+}
+
+[data-pausa][aria-pressed="true"] {
+  border-color: var(--warn-line);
+  color: var(--warn);
+}
+
+.console-novas[hidden] {
+  display: none;
+}
+
+/* Log em inglês: a linha continua em português e ganha, embaixo, a descrição do código */
+.log-descricao {
+  display: block;
+  color: var(--text-dim);
+  font-family: var(--font-body);
+  font-size: var(--fs-min);
+  white-space: normal;
+}

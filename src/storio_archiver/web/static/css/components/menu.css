@@ -1,0 +1,316 @@
+/* Conteúdo da barra lateral: marca, caixa de estado (papel, ao vivo, P5 e agendador), menu, idioma e
+   sair. Vale para a gaveta e a barra completa; o trilho de ícones está em menu-trilho.css. */
+.lateral-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.marca {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .5rem;
+  min-inline-size: 0;
+  padding-inline: .5rem;
+  color: var(--side-text);
+}
+
+.marca:hover {
+  color: var(--side-text);
+  text-decoration: none;
+}
+
+.marca-logo {
+  inline-size: auto;
+  block-size: 2.375rem;
+}
+
+.marca-simbolo {
+  display: none;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: var(--radius-sm);
+}
+
+.marca-linha {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.marca-produto {
+  padding: .0625rem .5rem;
+  border: var(--line) solid var(--accent-line);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-family: var(--font-display);
+  font-size: var(--fs-min);
+  font-weight: 600;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+}
+
+.marca-versao {
+  color: var(--side-dim);
+  font-family: var(--font-mono);
+  font-size: var(--fs-min);
+}
+
+/* ---------- caixa de estado ---------- */
+.rotulo-secao {
+  display: block;
+  color: var(--side-dim);
+  font-size: var(--fs-min);
+  font-weight: 600;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+}
+
+.estado-caixa {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: .375rem;
+  padding: .75rem;
+  border: var(--line) solid var(--side-line);
+  border-radius: var(--radius-md);
+  background: var(--side-box);
+}
+
+.estado-nome {
+  color: var(--on-accent);
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.estado-linha {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  color: var(--side-text);
+  font-size: var(--fs-min);
+}
+
+/* detalhe: ao vivo e as linhas de situação (P5 e agendador) */
+.estado-detalhe,
+.estado-situacao {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  min-inline-size: 0;
+}
+
+.situacao-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 .375rem;
+  overflow-wrap: anywhere;
+}
+
+.situacao-linha dt {
+  color: var(--side-dim);
+  font-weight: 600;
+}
+
+.situacao-linha dt::after {
+  content: ":";
+}
+
+.estado-somente {
+  align-self: flex-start;
+}
+
+.estado-linha > .ponto-vivo {
+  margin-block-start: .5rem;
+}
+
+/* ponto de situação: cinza (parado), verde (ao vivo), amarelo (reconectando), vermelho (erro) */
+.ponto-vivo {
+  flex: none;
+  inline-size: .4375rem;
+  block-size: .4375rem;
+  border-radius: 50%;
+  background: var(--side-dim);
+  box-shadow: 0 0 0 .1875rem var(--side-dim-ring);
+}
+
+[data-vivo="conectado"] .ponto-vivo {
+  background: var(--good);
+  box-shadow: 0 0 0 .1875rem var(--good-soft);
+}
+
+[data-vivo="reconectando"] .ponto-vivo {
+  background: var(--warn);
+  box-shadow: 0 0 0 .1875rem var(--warn-soft);
+}
+
+[data-vivo="erro"] .ponto-vivo {
+  background: var(--danger);
+  box-shadow: 0 0 0 .1875rem var(--danger-soft);
+}
+
+/* ---------- menu ---------- */
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: .125rem;
+}
+
+.menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .6875rem;
+  min-block-size: var(--touch);
+  padding: .5rem .625rem;
+  border-radius: var(--radius-sm);
+  color: var(--side-text);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  transition: background var(--fast), color var(--fast);
+}
+
+.menu-item .icone {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  color: var(--side-dim);
+  transition: color var(--fast);
+}
+
+a.menu-item:hover {
+  background: var(--side-hover);
+  color: var(--on-accent);
+  text-decoration: none;
+}
+
+a.menu-item:hover .icone {
+  color: var(--side-text);
+}
+
+.menu-item.ativo {
+  background: var(--side-active);
+  color: var(--on-accent);
+}
+
+.menu-item.ativo .icone {
+  color: var(--accent);
+}
+
+.menu-item.ativo::before {
+  content: "";
+  position: absolute;
+  inset-block: .5625rem;
+  inset-inline-start: -.875rem;
+  inline-size: .1875rem;
+  border-start-end-radius: .1875rem;
+  border-end-end-radius: .1875rem;
+  background: var(--accent);
+}
+
+.menu-item.desligado {
+  color: var(--side-dim);
+  cursor: default;
+}
+
+.menu-nome {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.menu-selo {
+  margin-inline-start: auto;
+  padding: .0625rem .4375rem;
+  border: var(--line) solid var(--side-line);
+  border-radius: var(--radius-pill);
+  color: var(--side-dim);
+  font-size: var(--fs-min);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ---------- fim da barra: idioma e sair ---------- */
+.lateral-fim {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  margin-block-start: auto;
+  padding-block-start: .75rem;
+  border-block-start: var(--line) solid var(--side-line);
+}
+
+.idioma {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .125rem .375rem;
+  padding-inline: .375rem;
+  color: var(--side-dim);
+  font-size: var(--fs-min);
+}
+
+.idioma-opcao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--touch);
+  min-block-size: var(--touch);
+  padding: .25rem .375rem;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--side-dim);
+  cursor: pointer;
+}
+
+.idioma-opcao:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.idioma-opcao[aria-current] {
+  color: var(--side-text);
+  font-weight: 600;
+  cursor: default;
+  text-decoration: none;
+}
+
+.idioma-curto {
+  display: none;
+}
+
+.sair {
+  display: flex;
+}
+
+button.menu-item {
+  inline-size: 100%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: start;
+}
+
+button.menu-item:hover {
+  background: var(--side-hover);
+  color: var(--on-accent);
+}
+
+/* ---------- gaveta (faixa estreita): alvos maiores ---------- */
+@media (max-width: 47.49em) {
+  .marca-logo {
+    block-size: 1.875rem;
+  }
+
+  .menu-item {
+    padding: .6875rem .75rem;
+    font-size: var(--fs-md);
+  }
+
+}

@@ -1,0 +1,185 @@
+/* Tokens da marca Storio (guia, seção 14), em rem onde é medida e com os tons unificados (seção 13).
+   Ajustes de contraste AA: --accent-fill (texto branco sobre o botão principal), --text-col (títulos
+   de coluna sobre --surface-2), --text-faint (4,59:1 sobre --surface-2) e --danger-ink (texto
+   vermelho sobre fundo vermelho suave). Toda cor do app mora aqui; letra mínima de 14 px. */
+:root {
+  color-scheme: dark;
+
+  /* fundos, do mais fundo ao mais alto */
+  --side-bg: #020d1f;
+  --field: #0f1522;
+  --bg: #121826;
+  --surface: #1a2233;
+  --surface-2: #212b40;
+  --surface-3: #2b3650;
+  --backdrop: rgba(4, 8, 18, .72);
+
+  /* texto e linhas */
+  --text: #e6eaf2;
+  --text-dim: #a4aec3;
+  --text-faint: #8893ab;
+  --text-col: #95a0b8;
+  --border: rgba(148, 163, 184, .16);
+  --border-strong: rgba(148, 163, 184, .3);
+
+  /* teal: um tom para texto e ícone, um para preenchimento */
+  --accent: #5fd4c9;
+  --accent-strong: #8ae6dd;
+  --accent-fill: #0a7d73;
+  --accent-fill-hover: #0b8378;
+  --accent-soft: rgba(95, 212, 201, .13);
+  --accent-line: rgba(95, 212, 201, .34);
+  --accent-glow: rgba(95, 212, 201, .45);
+  --accent-pulse: rgba(95, 212, 201, .3);
+  --accent-pulse-fim: rgba(95, 212, 201, .12);
+  --on-accent: #ffffff;
+
+  /* estados: cheio, fundo, borda e texto dentro de aviso */
+  --good: #4ade80;
+  --good-soft: rgba(74, 222, 128, .13);
+  --good-line: rgba(74, 222, 128, .32);
+  --good-text: #b4f1cb;
+  --good-glow: rgba(74, 222, 128, .45);
+  --warn: #f0b429;
+  --warn-soft: rgba(240, 180, 41, .13);
+  --warn-line: rgba(240, 180, 41, .34);
+  --warn-text: #f8d993;
+  --warn-glow: rgba(240, 180, 41, .45);
+  --danger: #f4677b;
+  --danger-soft: rgba(244, 103, 123, .13);
+  --danger-line: rgba(244, 103, 123, .38);
+  --danger-text: #fab3be;
+  --danger-ink: var(--danger-text);
+  --danger-glow: rgba(244, 103, 123, .45);
+  --info-text: #bdeee9;
+
+  /* barra lateral */
+  --side-text: #d5ddec;
+  --side-dim: #8492ae;
+  --side-line: rgba(148, 163, 184, .16);
+  --side-hover: rgba(255, 255, 255, .06);
+  --side-active: rgba(95, 212, 201, .14);
+  --side-glow: rgba(95, 212, 201, .12);
+  --side-box: rgba(255, 255, 255, .03);
+  --side-dim-ring: rgba(132, 146, 174, .18);
+  --entrada-glow: rgba(95, 212, 201, .16);
+  --entrada-glow-forte: rgba(95, 212, 201, .22);
+  --side-width: 15.5rem;
+  --rail-width: 4rem;
+  --topbar-height: 3.625rem;
+
+  /* forma */
+  --line: .0625rem;
+  --radius-xs: .25rem;
+  --radius-sm: .5rem;
+  --radius-md: .75rem;
+  --radius-lg: 1rem;
+  --radius-pill: 62.5rem;
+  --shadow-card: 0 .0625rem .125rem rgba(0, 0, 0, .22);
+  --shadow-hover: 0 .5rem 1.375rem rgba(0, 0, 0, .34);
+  --shadow-pop: 0 1.375rem 3.5rem rgba(0, 0, 0, .42);
+  --shadow-drawer: 1.125rem 0 3.125rem rgba(0, 0, 0, .45);
+  --focus-ring: 0 0 0 .1875rem var(--accent-soft);
+  --touch: 2.625rem;
+
+  /* letra */
+  --font-display: "Sora", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --fs-min: .875rem;
+  --fs-sm: .875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-entrada: 1.3125rem;
+  --fs-titulo-cartao: 1.5rem;
+  --fs-xl: 1.75rem;
+  --fs-num: 1.875rem;
+  --fs-num-fluido: clamp(var(--fs-num), 8cqi, 3rem);
+  --fs-num-texto: clamp(1rem, 5.5cqi, 2.25rem);
+  --fs-mono: .875rem;
+  --track: .04em;
+
+  /* espaço */
+  --gap-sm: .875rem;
+  --gap: 1rem;
+  --gap-lg: 1.375rem;
+  --pad-panel: 1.25rem;
+  --pad-page-block: 1rem;
+  --pad-page-inline: 1rem;
+  --console-min: 20rem;
+  --layout-max: 200rem;
+  --log-col: minmax(28rem, 40rem);
+
+  /* movimento */
+  --fast: .15s;
+  --slide: .22s;
+
+  /* tamanho da interface: escolha da pessoa (--ui-scale) vezes o degrau por largura (--degrau) */
+  --ui-scale: 1;
+  --degrau: 1;
+}
+
+.escala-90 {
+  --ui-scale: .9;
+}
+
+.escala-115 {
+  --ui-scale: 1.15;
+}
+
+.escala-130 {
+  --ui-scale: 1.3;
+}
+
+.escala-150 {
+  --ui-scale: 1.5;
+}
+
+/* espaço da página por faixa do shell */
+@media (min-width: 47.5em) {
+  :root {
+    --pad-page-block: 1.5rem;
+    --pad-page-inline: 1.5rem;
+    --console-min: 12rem;
+  }
+}
+
+@media (min-width: 68.75em) {
+  :root {
+    --pad-page-block: 2.125rem;
+    --pad-page-inline: 2.5rem;
+  }
+}
+
+/* degraus leves de tamanho em telas muito largas (em = letra padrão do navegador) */
+@media (min-width: 160em) {
+  :root {
+    --degrau: 1.0625;
+  }
+}
+
+@media (min-width: 240em) {
+  :root {
+    --degrau: 1.125;
+  }
+}
+
+@media (min-width: 400em) {
+  :root {
+    --degrau: 1.25;
+  }
+}
+
+/* janela baixa: tudo mais junto */
+@media (max-height: 43.75em) {
+  :root {
+    --gap-sm: .625rem;
+    --gap: .75rem;
+    --gap-lg: .875rem;
+    --pad-panel: 1rem;
+    --pad-page-block: 1rem;
+    --console-min: 11rem;
+    --fs-xl: 1.375rem;
+    --fs-num: 1.5rem;
+  }
+}

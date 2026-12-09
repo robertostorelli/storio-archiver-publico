@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}{{ t(titulo) }}{% endblock %}
+{% block corpo %}
+<main id="conteudo" class="pagina-solta">
+  <div class="cartao-entrada">
+    <img class="erro-logo" src="/static/img/storio-logo-app.png" alt="Storio" width="529" height="150">
+    <p class="erro-codigo">{{ t("Erro {codigo}", codigo=codigo) }}</p>
+    <h1>{{ t(titulo) }}</h1>
+    <p class="lead">{{ t(mensagem) }}</p>
+    <div class="botoes">
+      {% if acesso.role %}
+      <a class="botao primario" href="/">{{ t("Voltar ao início") }}</a>
+      {% else %}
+      <a class="botao primario" href="/entrar">{{ t("Ir para a entrada") }}</a>
+      {% endif %}
+    </div>
+  </div>
+</main>
+{% endblock %}

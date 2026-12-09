@@ -1,0 +1,133 @@
+/* Cartão de número: rótulo em caixa alta com quadradinho teal, valor grande e nota.
+   A grade é própria e vai de 4 para 2 para 1 pela largura do contêiner: nunca 3 + 1. */
+.numeros {
+  container: numeros / inline-size;
+}
+
+.numeros-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  gap: var(--gap-sm);
+  block-size: 100%;
+}
+
+@container numeros (min-width: 22rem) {
+  .numeros-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container numeros (min-width: 48rem) {
+  .numeros-grade {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@supports not (container-type: inline-size) {
+  @media (min-width: 40em) {
+    .numeros-grade {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 75em) {
+    .numeros-grade {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}
+
+.numero {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  min-inline-size: 0;
+  padding: 1.125rem var(--pad-panel) 1rem;
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+  transition: border-color var(--fast), box-shadow var(--fast), transform var(--fast);
+}
+
+a.numero:hover {
+  border-color: var(--accent-line);
+  box-shadow: var(--shadow-hover);
+  color: var(--text);
+  text-decoration: none;
+  transform: translateY(-.0625rem);
+}
+
+.numero-rotulo {
+  display: flex;
+  align-items: center;
+  gap: .4375rem;
+  color: var(--text-faint);
+  font-family: var(--font-body);
+  font-size: var(--fs-min);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  text-wrap: wrap;
+}
+
+.numero-rotulo::before {
+  content: "";
+  flex: none;
+  inline-size: .4375rem;
+  block-size: .4375rem;
+  border-radius: .125rem;
+  background: var(--accent);
+}
+
+/* em cartão esticado (bento), o rótulo fica em cima e o valor desce para a base */
+.numero-valor {
+  margin-block-start: auto;
+  padding-block-start: .125rem;
+  font-family: var(--font-display);
+  font-size: var(--fs-num-fluido);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.numero-valor.texto {
+  font-size: var(--fs-num-texto);
+  line-height: 1.3;
+  letter-spacing: -.015em;
+}
+
+.numero.atencao {
+  border-color: var(--warn-line);
+  background: linear-gradient(180deg, var(--warn-soft), var(--surface) 70%);
+}
+
+.numero.atencao .numero-rotulo::before {
+  background: var(--warn);
+}
+
+/* versão de erro (Gravação com resultado "erro": o cartão do progresso geral) */
+.numero.erro {
+  border-color: var(--danger-line);
+  background: linear-gradient(180deg, var(--danger-soft), var(--surface) 70%);
+}
+
+.numero.erro .numero-rotulo::before {
+  background: var(--danger);
+}
+
+.numero.erro .numero-valor {
+  color: var(--danger);
+}
+
+/* sobre o fundo colorido o rótulo usa --text-dim: o --text-faint não passa de 4,5:1 sobre -soft */
+.numero.atencao .numero-rotulo,
+.numero.erro .numero-rotulo {
+  color: var(--text-dim);
+}

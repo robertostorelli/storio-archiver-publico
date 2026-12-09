@@ -1,0 +1,173 @@
+/* Monitor P5, Log, Configurações e Ajuda: áreas por faixa (contrato do M3, item 3.3). Páginas com
+   menos blocos que colunas ficam com menos colunas (--colunas-fN), sempre com o teto de largura. */
+
+/* ---------- Monitor P5: cab, avisos, status, comandos, resposta, historico ---------- */
+.pagina-monitor {
+  --areas-f1: "cab" "avisos" "status" "comandos" "resposta" "historico";
+  --areas-f2: "cab cab" "avisos avisos" "status status" "comandos resposta" "historico historico";
+  --areas-f3: "cab cab cab" "avisos avisos avisos" "status comandos resposta" "historico historico historico";
+  --areas-f4: "cab cab cab cab" "avisos avisos avisos avisos" "status comandos resposta historico";
+  --areas-f5: var(--areas-f4);
+  --colunas-f5: 4;
+}
+
+.pagina-monitor > .area-status {
+  grid-area: status;
+}
+
+.pagina-monitor > .area-comandos {
+  grid-area: comandos;
+}
+
+.pagina-monitor > .area-resposta {
+  grid-area: resposta;
+}
+
+.pagina-monitor > .area-historico {
+  grid-area: historico;
+}
+
+/* ---------- Log: cab, avisos, filtro, nivel (só local), historico ---------- */
+.pagina-log {
+  --areas-f1: "cab" "avisos" "filtro" "nivel" "historico";
+  --linhas-f1: repeat(4, auto) minmax(var(--console-min), 1fr);
+  --areas-f2: "cab cab" "avisos avisos" "filtro nivel" "historico historico";
+  --linhas-f2: repeat(3, auto) minmax(var(--console-min), 1fr);
+  --areas-f3: "cab cab cab" "avisos avisos avisos" "filtro filtro nivel" "historico historico historico";
+  --linhas-f3: var(--linhas-f2);
+  --areas-f4:
+    "cab cab cab cab" "avisos avisos avisos avisos" "filtro historico historico historico"
+    "nivel historico historico historico";
+  --linhas-f4: repeat(3, auto) minmax(var(--console-min), 1fr);
+  --areas-f5:
+    "cab cab cab cab cab" "avisos avisos avisos avisos avisos"
+    "filtro historico historico historico historico" "nivel historico historico historico historico";
+  --linhas-f5: var(--linhas-f4);
+}
+
+/* quem não é o papel local não tem o bloco do nível */
+.pagina-log.sem-nivel {
+  --areas-f1: "cab" "avisos" "filtro" "historico";
+  --linhas-f1: repeat(3, auto) minmax(var(--console-min), 1fr);
+  --areas-f2: "cab cab" "avisos avisos" "filtro filtro" "historico historico";
+  --areas-f3: "cab cab cab" "avisos avisos avisos" "filtro filtro filtro" "historico historico historico";
+  --areas-f4:
+    "cab cab cab cab" "avisos avisos avisos avisos" "filtro historico historico historico"
+    ". historico historico historico";
+  --areas-f5:
+    "cab cab cab cab cab" "avisos avisos avisos avisos avisos"
+    "filtro historico historico historico historico" ". historico historico historico historico";
+}
+
+.pagina-log > .area-filtro {
+  grid-area: filtro;
+}
+
+.pagina-log > .area-nivel {
+  grid-area: nivel;
+}
+
+.pagina-log > .area-historico {
+  grid-area: historico;
+}
+
+/* em f4 e f5 o histórico desce por várias linhas: a página cabe na janela e o histórico rola */
+@container principal (min-width: 134rem) {
+  @media (min-height: 50em) {
+    .pagina-log {
+      min-block-size: calc(100vh - 2 * var(--pad-page-block));
+      min-block-size: calc(100dvh - 2 * var(--pad-page-block));
+    }
+  }
+}
+
+/* ---------- Configurações: toda área sempre existe (em leitura para quem não é local) ---------- */
+.pagina-configuracoes {
+  --areas-f1: "cab" "avisos" "aparelho" "interface" "depuracao" "rede" "senha" "https" "nivel" "demais";
+  --areas-f2:
+    "cab cab" "avisos avisos" "aparelho aparelho" "interface depuracao" "rede senha" "https nivel"
+    "demais demais";
+  --areas-f3:
+    "cab cab cab" "avisos avisos avisos" "aparelho aparelho interface" "depuracao rede senha"
+    "https nivel demais";
+  --areas-f4:
+    "cab cab cab cab" "avisos avisos avisos avisos" "aparelho aparelho interface depuracao"
+    "rede senha https nivel" "demais demais demais demais";
+  --areas-f5: var(--areas-f4);
+  --colunas-f5: 4;
+}
+
+.pagina-configuracoes > .area-aparelho {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  grid-area: aparelho;
+}
+
+.pagina-configuracoes > .area-interface {
+  grid-area: interface;
+}
+
+.pagina-configuracoes > .area-depuracao {
+  grid-area: depuracao;
+}
+
+.pagina-configuracoes > .area-rede {
+  grid-area: rede;
+}
+
+.pagina-configuracoes > .area-senha {
+  grid-area: senha;
+}
+
+.pagina-configuracoes > .area-https {
+  grid-area: https;
+}
+
+.pagina-configuracoes > .area-nivel {
+  grid-area: nivel;
+}
+
+.pagina-configuracoes > .area-demais {
+  grid-area: demais;
+}
+
+/* ---------- Ajuda: cab, avisos, sumario, manual, novidades, sobre, atalhos ---------- */
+/* De f3 em diante o manual fica à direita (duas colunas) e o resto empilha à esquerda; a última
+   linha (1fr) recebe a sobra de altura, para os blocos da esquerda não se espaçarem. Mais colunas
+   que três só deixariam a linha do texto longa demais. */
+.pagina-ajuda {
+  --areas-f1: "cab" "avisos" "sumario" "manual" "novidades" "sobre" "atalhos";
+  --areas-f2:
+    "cab cab" "avisos avisos" "sumario sobre" "manual manual" "novidades novidades" "atalhos atalhos";
+  --areas-f3:
+    "cab cab cab" "avisos avisos avisos" "sumario manual manual" "novidades manual manual"
+    "sobre manual manual" "atalhos manual manual" ". manual manual";
+  --linhas-f3: repeat(6, auto) 1fr;
+  --areas-f4: var(--areas-f3);
+  --linhas-f4: var(--linhas-f3);
+  --areas-f5: var(--areas-f3);
+  --linhas-f5: var(--linhas-f3);
+  --colunas-f4: 3;
+  --colunas-f5: 3;
+}
+
+.pagina-ajuda > .area-sumario {
+  grid-area: sumario;
+}
+
+.pagina-ajuda > .area-manual {
+  grid-area: manual;
+}
+
+.pagina-ajuda > .area-novidades {
+  grid-area: novidades;
+}
+
+.pagina-ajuda > .area-sobre {
+  grid-area: sobre;
+}
+
+.pagina-ajuda > .area-atalhos {
+  grid-area: atalhos;
+}

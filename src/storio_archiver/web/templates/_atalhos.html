@@ -1,0 +1,18 @@
+{# Lista dos atalhos de teclado: entra no diálogo #atalhos (base.html) e no bloco "Atalhos" da Ajuda.
+   Só a lista: sem id, sem título e sem a caixa de desligar (essas ficam no diálogo). #}
+<dl class="atalhos">
+  <div class="atalho"><dt><kbd>?</kbd></dt><dd>{{ t("Mostrar os atalhos") }}</dd></div>
+  <div class="atalho"><dt><kbd>g</kbd> <kbd>g</kbd></dt><dd>{{ t("Ir para a Gravação") }}</dd></div>
+  <div class="atalho"><dt><kbd>g</kbd> <kbd>v</kbd></dt><dd>{{ t("Ir para a Varredura") }}</dd></div>
+  <div class="atalho"><dt><kbd>g</kbd> <kbd>l</kbd></dt><dd>{{ t("Ir para o Log") }}</dd></div>
+  <div class="atalho"><dt><kbd>g</kbd> <kbd>c</kbd></dt><dd>{{ t("Ir para as Configurações") }}</dd></div>
+  <div class="atalho"><dt><kbd>g</kbd> <kbd>a</kbd></dt><dd>{{ t("Ir para a Ajuda") }}</dd></div>
+  {% if debug %}
+  <div class="atalho"><dt><kbd>g</kbd> <kbd>m</kbd></dt><dd>{{ t("Ir para o Monitor P5") }}</dd></div>
+  {% endif %}
+  <div class="atalho"><dt><kbd>/</kbd></dt><dd>{{ t("Ir para a busca") }}</dd></div>
+  <div class="atalho"><dt><kbd>Esc</kbd></dt><dd>{{ t("Fechar o diálogo ou a gaveta") }}</dd></div>
+  <div class="atalho"><dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>PageUp</kbd> <kbd>PageDown</kbd></dt><dd>{{ t("Mover entre as linhas da tabela") }}</dd></div>
+  <div class="atalho"><dt><kbd>Home</kbd> <kbd>End</kbd></dt><dd>{{ t("Primeira e última linha") }}</dd></div>
+  <div class="atalho"><dt><kbd>{{ t("Espaço") }}</kbd> <kbd>Enter</kbd></dt><dd>{{ t("Marcar ou desmarcar a linha") }}</dd></div>
+</dl>

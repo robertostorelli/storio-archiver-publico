@@ -1,0 +1,141 @@
+/* Campos de formulário: rótulo acima, campo afundado no cartão, foco com anel teal. Campo, seleção,
+   caixa de texto e caixa de marcar têm alvo de 42 px em qualquer ponteiro. */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: .375rem;
+}
+
+.campo + .campo {
+  margin-block-start: 1rem;
+}
+
+.rotulo {
+  color: var(--text-dim);
+  font-size: var(--fs-min);
+  font-weight: 500;
+}
+
+.entrada-texto,
+.selecao,
+.area-texto {
+  inline-size: 100%;
+  min-block-size: var(--touch);
+  padding: .5625rem .6875rem;
+  border: var(--line) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  outline: none;
+  transition: border-color var(--fast), box-shadow var(--fast);
+}
+
+.entrada-texto:focus,
+.selecao:focus,
+.area-texto:focus {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.entrada-texto:disabled,
+.selecao:disabled,
+.area-texto:disabled {
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--text-dim);
+}
+
+.entrada-texto::placeholder,
+.area-texto::placeholder {
+  color: var(--text-faint);
+}
+
+.entrada-texto[aria-invalid="true"],
+.area-texto[aria-invalid="true"] {
+  border-color: var(--danger-line);
+}
+
+.entrada-texto.mono {
+  font-family: var(--font-mono);
+}
+
+.area-texto {
+  min-block-size: 6rem;
+  resize: vertical;
+}
+
+.selecao {
+  padding-inline-end: 1.875rem;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-dim) 50%),
+    linear-gradient(135deg, var(--text-dim) 50%, transparent 50%);
+  background-position: calc(100% - .9375rem) 52%, calc(100% - .625rem) 52%;
+  background-repeat: no-repeat;
+  background-size: .3125rem .3125rem;
+}
+
+.dica {
+  color: var(--text-faint);
+  font-size: var(--fs-min);
+}
+
+.dica.erro {
+  color: var(--danger);
+}
+
+.dica.certo {
+  color: var(--good);
+}
+
+/* caixa de marcar em "pílula" */
+.marcar {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-block-size: var(--touch);
+  padding: .375rem .75rem;
+  border: var(--line) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text);
+  font-size: var(--fs-min);
+  cursor: pointer;
+}
+
+.marcar:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.marcar:has(input:focus-visible) {
+  outline: .125rem solid var(--accent);
+  outline-offset: .125rem;
+}
+
+.marcar input {
+  inline-size: 1rem;
+  block-size: 1rem;
+  accent-color: var(--accent);
+}
+
+.linha-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11.875rem, 100%), 1fr));
+  gap: .875rem;
+  align-items: end;
+}
+
+.linha-campos > .campo + .campo {
+  margin-block-start: 0;
+}
+
+/* no celular o campo tem letra de 1rem: o iPhone não dá zoom ao tocar */
+@media (max-width: 47.49em) {
+  .entrada-texto,
+  .selecao,
+  .area-texto {
+    font-size: var(--fs-md);
+  }
+}

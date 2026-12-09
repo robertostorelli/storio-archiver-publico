@@ -1,0 +1,100 @@
+# Storio-Archiver: exemplo de configuração.
+#
+# Copie este arquivo para "config.ini" na pasta de dados do app e troque os valores de exemplo.
+# O mesmo config.ini serve para o Bufalos Archiver (legado) e para o Storio-Archiver.
+#
+# Como o arquivo é lido:
+#   - o nome da seção não importa: a chave vale em qualquer seção, e a última ocorrência vence;
+#   - maiúsculas e minúsculas não fazem diferença no nome da chave (ID = id);
+#   - chave ausente usa o padrão; chave presente e vazia vale vazio nas chaves do Bufalos (num sim/não,
+#     vale "não") e usa o padrão nas chaves novas do Storio-Archiver;
+#   - sim/não aceita true, 1 ou yes; as chaves novas e scheduler_enabled aceitam também on;
+#   - para escrever o caractere de porcentagem em um valor, dobre-o;
+#   - comentário só em linha própria, começando com "#" ou ";".
+#
+# Nunca envie o config.ini verdadeiro para o repositório: ele guarda senhas.
+
+[P5]
+# Nome do servidor (informativo; o app não usa).
+name = P5
+# Endereço, usuário e senha do Archiware P5.
+ip = 192.0.2.11
+user = administrador
+password = TROQUE_AQUI
+# Volume do servidor que corresponde à unidade de rede usada na planilha.
+volume = /Volumes/EXEMPLO
+# Caminho do nsdchat nesta máquina (uso local, sem SSH). Vazio = procurar sozinho.
+nsdchat_path = C:\Program Files\ARCHIWARE\P5\bin\nsdchat.exe
+# Conversar com o P5 por SSH (true) ou pelo nsdchat local (false).
+use_ssh = true
+# Dados do SSH. Ausentes, valem: ssh_host = ip, ssh_user = user, ssh_password = password, ssh_port = 22.
+; ssh_host = 192.0.2.11
+; ssh_port = 22
+; ssh_user = administrador
+; ssh_password = TROQUE_AQUI
+# Chave privada do SSH (opcional).
+; ssh_key_path = C:\Users\operador\.ssh\id_exemplo
+ssh_use_sudo = false
+# Caminho do nsdchat no servidor (padrão: /usr/local/aw/bin/nsdchat).
+ssh_nsdchat_path = /usr/local/aw/binaries/Linux/unknown/64/nsdchat
+# Entrar no P5 com "-s awsock://usuário:senha@127.0.0.1" (padrão: true).
+ssh_use_awsock = false
+# Novo no Storio-Archiver: plano de arquivamento e cliente do P5 (padrões: 10002 e localhost).
+; p5_plan_id = 10002
+; p5_client = localhost
+
+[GoogleSheets]
+# ID da planilha (o trecho entre /d/ e /edit no endereço) e nome da aba.
+ID = ID_DA_PLANILHA
+Page = Ingest
+# Chave da conta de serviço do Google. Caminho relativo vale a partir da pasta deste arquivo.
+# Apelidos aceitos, nesta ordem: credentials_path, credentials, json_path, json.
+json = credenciais-google.json
+# Informativos (o app não usa).
+email = CONTA_DE_SERVICO@PROJETO.iam.gserviceaccount.com
+ingest_json = credenciais-google.json
+# Processar também as linhas com status "Logado" (o app grava esta chave quando você muda na tela).
+processar_Logado = false
+
+[General]
+# Modo debug: libera "Simular gravação" e o Monitor P5.
+debug = false
+
+[Scheduler]
+# Agendador: só grava dentro da janela (pode cruzar a meia-noite). Aceita também "on".
+scheduler_enabled = true
+scheduler_start = 21:00
+scheduler_end = 06:00
+
+# ---------------------------------------------------------------------------------------------
+# Chaves novas do Storio-Archiver (o legado ignora). Tire o ";" para mudar o padrão mostrado.
+# ---------------------------------------------------------------------------------------------
+
+[Web]
+# Porta do servidor local.
+; web_port = 8765
+# Permitir acesso por outras máquinas da rede (nasce em "somente acompanhar").
+; web_lan_access = false
+# Permitir que o acesso pela rede também inicie, pare, varra e adicione.
+; web_lan_allow_control = false
+# Senha do acesso pela rede, guardada como hash. Crie pela tela Configurações; não edite à mão.
+; web_password_hash =
+# HTTPS com certificado gerado localmente.
+; web_https = false
+# Idioma (pt-BR ou en-US) e tamanho da interface (90, 100, 115, 130 ou 150).
+; web_language = pt-BR
+; web_ui_scale = 100
+
+[Log]
+# Nível de cada destino: TRACE, DEBUG, INFO, SUCCESS, WARNING, ERROR ou CRITICAL.
+; log_level_ingest = DEBUG
+; log_level_jsonl = DEBUG
+; log_level_transcript = DEBUG
+# Tamanho máximo de cada arquivo de log (MB) e quantos arquivos antigos guardar.
+; log_max_mb = 10
+; log_backups = 10
+
+[PathMap]
+# Só fora do Windows (Mac): onde a unidade de rede da planilha está montada neste computador, uma chave
+# por letra: path_map_<letra> = caminho. Ex.: com a linha abaixo, Y:\01_CLIENTE vira /Volumes/EXEMPLO/01_CLIENTE.
+; path_map_y = /Volumes/EXEMPLO

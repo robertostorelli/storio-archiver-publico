@@ -1,0 +1,85 @@
+{% from "_icones.html" import icone %}
+{% from "_pagina.html" import tokens with context %}
+{% from "_estados.html" import texto with context %}
+{# Varredura: a tabela por prioridade de colunas (col-pN), com o detalhe da linha e a lista de cartões no celular. #}
+{% set ns = namespace(titulos=[t("Sel.")]) %}
+{% for coluna in colunas[1:] %}{% set ns.titulos = ns.titulos + [t(coluna.title)] %}{% endfor %}
+{% set titulos = ns.titulos %}
+<section class="area-tabela painel" aria-labelledby="resultado-comparacao-titulo"{% if scan.busy %} aria-busy="true"{% endif %}
+         data-recarrega="scan.rev" data-recarrega-valor="{{ scan.rev }}">
+  <header class="painel-topo">
+    <h2 id="resultado-comparacao-titulo">{{ t("Resultado da comparação") }}</h2>
+    <span class="painel-nota mono" data-texto="scan.selection_text" data-traduz>{{ texto("scan.selection_text") }}</span>
+  </header>
+  {% if controla %}
+  <form id="form-ordenar" method="post" action="/varredura/ordenar">{{ tokens() }}<input type="hidden" name="pagina" value="{{ pagina_atual }}"></form>
+  <form id="form-selecao" method="post" action="/varredura/selecao">
+    {{ tokens() }}
+    <input type="hidden" name="acao" value="alternar"><input type="hidden" name="rev" value="{{ scan.rev }}"><input type="hidden" name="pagina" value="{{ pagina_atual }}">
+  </form>
+  {% endif %}
+  {% if linhas %}
+  <div class="tabela-caixa">
+    <div class="tabela-rolagem">
+      <table class="tabela tabela-varredura" id="tabela-varredura" role="table" data-navegavel>
+        <thead role="rowgroup">
+          <tr role="row">
+            {% for coluna in colunas %}
+            <th scope="col" role="columnheader" class="col-p{{ coluna.prioridade }}"{% if coluna.sort %} aria-sort="{{ coluna.sort }}"{% endif %}>
+              {%- if controla -%}
+              <button type="submit" form="form-ordenar" name="coluna" value="{{ coluna.key }}" class="tabela-ordenar"><span aria-hidden="true">{{ titulos[loop.index0] }}</span><span class="sr-only">{{ t("Ordenar por {coluna}", coluna=titulos[loop.index0]) }}</span><span class="seta" aria-hidden="true">{{ coluna.arrow }}</span></button>
+              {%- else -%}
+              {{ titulos[loop.index0] }}<span class="seta" aria-hidden="true">{{ coluna.arrow }}</span>
+              {%- endif -%}
+            </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {% for linha in linhas %}
+          <tr role="row" id="linha-{{ linha.index }}" class="linha-{{ linha.row_class }}{{ ' selecionada' if linha.selected else '' }}{{ ' sem-prova' if linha.unproven else '' }}">
+            <td role="cell" class="col-p1 celula-sel" data-rotulo="{{ titulos[0] }}">
+              <span class="sr-only">{{ t("Linha {n} de {total}", n=linha.index + 1, total=scan.total) }}</span>
+              {%- set marca_texto %}<span aria-hidden="true">{{ "[✓]" if linha.selected else "[ ]" }}</span><span class="sr-only">{{ t("Selecionada") if linha.selected else t("Não selecionada") }}</span>{% endset -%}
+              {%- if controla -%}
+              <button type="submit" class="botao pequeno marca-linha" form="form-selecao" name="indice" value="{{ linha.index }}" aria-pressed="{{ 'true' if linha.selected else 'false' }}" data-desliga="scan.busy"{% if scan.busy %} disabled{% endif %}>{{ marca_texto }}</button>
+              {%- else -%}
+              {{ marca_texto }}
+              {%- endif -%}
+            </td>
+            {% for celula in linha.cells %}
+            {% set coluna = colunas[loop.index] %}
+            <td role="cell" class="col-p{{ coluna.prioridade }} celula-{{ coluna.key }}" data-rotulo="{{ titulos[loop.index] }}">
+              {{- celula -}}
+              {%- if coluna.key == "folder" -%}
+              {% if linha.unproven %} <span class="etiqueta atencao">{{ t("sem fita nem data") }}</span>{% endif %}
+              <details class="linha-detalhe">
+                <summary>{{ icone("detalhe") }}<span aria-hidden="true">{{ t("Detalhes") }}</span><span class="sr-only">{{ t("Detalhes de {pasta}", pasta=celula) }}</span></summary>
+                <dl>
+                  {% for valor in linha.cells %}{% set dono = colunas[loop.index] %}
+                  <div class="col-p{{ dono.prioridade }}"><dt>{{ titulos[loop.index] }}</dt><dd>{{ valor }}</dd></div>
+                  {% endfor %}
+                </dl>
+              </details>
+              {%- endif -%}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% elif scan.scan_no == 0 %}
+  <div class="vazio"><strong>{{ t("Nenhuma varredura ainda") }}</strong><span>{{ t("Cole as pastas acima e clique em Escanear e comparar.") }}</span></div>
+  {% elif scan.phase == "done" %}
+  <div class="vazio"><strong>{{ t("Nenhuma pasta encontrada") }}</strong></div>
+  {% else %}
+  <div class="vazio"><strong>{{ t("Sem linhas para mostrar") }}</strong></div>
+  {% endif %}
+  <footer class="painel-rodape botoes">
+    <span>{{ t("Página {n} de {m}", n=pagina_atual, m=paginas) }}</span>
+    {% if pagina_atual > 1 %}<a class="botao pequeno" href="/varredura?pagina={{ pagina_atual - 1 }}">{{ t("Anterior") }}</a>{% endif %}
+    {% if pagina_atual < paginas %}<a class="botao pequeno" href="/varredura?pagina={{ pagina_atual + 1 }}">{{ t("Próxima") }}</a>{% endif %}
+  </footer>
+</section>

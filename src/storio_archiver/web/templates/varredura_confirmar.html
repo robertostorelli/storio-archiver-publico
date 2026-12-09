@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_pagina.html" import raiz, cabecalho, tokens with context %}
+{% block titulo %}{{ t("Confirmação de inclusão") }}{% endblock %}
+{% block conteudo %}
+<div class="bento pagina-solo" id="pagina" {{ raiz("varredura") }}>
+  {{ cabecalho(t("Confirmação de inclusão"), "", "") }}
+  <div class="area-avisos">{% include "_avisos.html" %}</div>
+  <section class="area-conteudo painel" aria-labelledby="confirmar-inclusao-titulo">
+    <header class="painel-topo"><h2 id="confirmar-inclusao-titulo">{{ t("Adicionar selecionadas na planilha") }}</h2></header>
+    <div class="painel-corpo">
+      <p>{{ t("Deseja adicionar {n} pasta(s) à planilha com status 'AutoLogagem'?", n=app.scan.selected) }}</p>
+      <p>{{ t("Elas ficarão disponíveis para o fluxo automático de gravação.") }}</p>
+      <form method="post" action="/varredura/adicionar">
+        {{ tokens() }}
+        <input type="hidden" name="rev" value="{{ app.scan.rev }}">
+        <input type="hidden" name="confirmado" value="1">
+        <div class="botoes linha-acoes">
+          <button type="submit" class="botao primario">{{ t("Adicionar") }}</button>
+          <a class="botao" href="/varredura">{{ t("Cancelar") }}</a>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

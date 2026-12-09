@@ -1,0 +1,156 @@
+/* Tabela: títulos de coluna em caixa alta sobre surface-2 (presos no topo da rolagem), ordenação pelo
+   título e a cor da linha da varredura (PAR-222): borda de início e fundo suave da cor do estado,
+   com o texto em --text; o status está escrito na célula, a cor nunca diz sozinha. */
+.tabela-rolagem {
+  max-block-size: max(20rem, 70vh);
+  max-block-size: max(20rem, 70dvh);
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.tabela {
+  inline-size: 100%;
+}
+
+.tabela th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  padding: .625rem var(--pad-panel);
+  border-block-end: var(--line) solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-col);
+  font-size: var(--fs-min);
+  font-weight: 600;
+  letter-spacing: var(--track);
+  text-align: start;
+  text-transform: uppercase;
+  vertical-align: bottom;
+}
+
+.tabela td {
+  padding: .5rem var(--pad-panel);
+  border-block-end: var(--line) solid var(--border);
+  vertical-align: middle;
+}
+
+.tabela tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+.tabela tbody tr:hover td {
+  background: var(--surface-2);
+}
+
+/* ordenar por coluna: o título é um botão; a seta do legado (▲/▼) fica visível e a neutra ↕ só
+   aparece na coluna que não está ordenada */
+.tabela-ordenar {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  min-block-size: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.tabela-ordenar:hover {
+  color: var(--accent-strong);
+}
+
+th:not([aria-sort]) .tabela-ordenar::after {
+  content: "↕" / "";
+  color: var(--text-faint);
+}
+
+th[aria-sort] .seta {
+  color: var(--accent);
+}
+
+.tabela .marca-linha {
+  min-inline-size: var(--touch);
+  min-block-size: var(--touch);
+  font-family: var(--font-mono);
+}
+
+/* ------------------------------------------------------------------- cor de cada linha */
+.tabela-varredura tbody tr {
+  --linha-cor: transparent;
+  --linha-fundo: transparent;
+}
+
+.tabela-varredura .linha-indexed {
+  --linha-cor: var(--good);
+  --linha-fundo: var(--good-soft);
+}
+
+.tabela-varredura .linha-not_indexed {
+  --linha-cor: var(--warn);
+  --linha-fundo: var(--warn-soft);
+}
+
+.tabela-varredura .linha-error {
+  --linha-cor: var(--danger);
+  --linha-fundo: var(--danger-soft);
+}
+
+.tabela-varredura tbody td {
+  background: var(--linha-fundo);
+  color: var(--text);
+}
+
+.tabela-varredura tbody td:first-child {
+  border-inline-start: .25rem solid var(--linha-cor);
+}
+
+.tabela-varredura .selecionada td {
+  background: var(--accent-soft);
+}
+
+/* linha sem prova (PEND-01): borda amarela tracejada */
+.tabela-varredura .sem-prova td:first-child {
+  border-inline-start-style: dashed;
+  border-inline-start-color: var(--warn);
+}
+
+/* larguras e alinhamento (PAR-221): pasta e caminho quebram; tamanhos e datas em mono, no fim */
+.tabela-varredura :is(.celula-folder, .celula-path) {
+  overflow-wrap: anywhere;
+}
+
+.tabela-varredura :is(.celula-size, .celula-archive_size, .celula-archive_date, .celula-tape) {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela-varredura .celula-path {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+}
+
+.tabela-varredura :is(.celula-p5_status, .celula-sheet_status) {
+  overflow-wrap: normal;
+  hyphens: none;
+}
+
+/* Lista de cartões (caixa estreita, o celular): a página rola, não uma caixa baixa dentro dela, e os
+   títulos de ordenação ficam numa linha só, que rola para o lado dentro da própria faixa. */
+@container tabela (max-width: 37.49rem) {
+  .tabela-caixa .tabela-rolagem {
+    max-block-size: none;
+    overflow: visible;
+  }
+
+  .tabela-caixa .tabela-varredura thead tr {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}

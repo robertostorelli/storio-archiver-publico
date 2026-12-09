@@ -1,0 +1,180 @@
+/* Ajuda: o texto longo que vem do markdown (manual e novidades), o sumário e as versões recolhíveis. */
+.manual {
+  max-inline-size: 75ch;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+.manual > * + * {
+  margin-block-start: .75rem;
+}
+
+.manual h3 {
+  margin-block-start: 2rem;
+  padding-block-end: .375rem;
+  border-block-end: var(--line) solid var(--border);
+  font-size: var(--fs-lg);
+}
+
+.manual > h3:first-child {
+  margin-block-start: 0;
+}
+
+.manual h4,
+.manual h5,
+.manual h6 {
+  margin-block-start: 1.25rem;
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.manual ul,
+.manual ol {
+  margin-block-end: 0;
+  padding-inline-start: 1.5rem;
+}
+
+.manual li + li {
+  margin-block-start: .25rem;
+}
+
+.manual li > ul,
+.manual li > ol {
+  margin-block-start: .25rem;
+}
+
+.manual a {
+  text-decoration: underline;
+}
+
+.manual code {
+  padding-inline: .25rem;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+
+.manual pre {
+  max-inline-size: 100%;
+  margin-block-end: 0;
+  padding: .75rem 1rem;
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  overflow-x: auto;
+  line-height: 1.45;
+}
+
+.manual pre code {
+  padding: 0;
+  background: none;
+  overflow-wrap: normal;
+}
+
+.manual img {
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.manual blockquote {
+  padding: .5rem 1rem;
+  border-inline-start: .25rem solid var(--accent-line);
+  background: var(--surface-2);
+  color: var(--text-dim);
+}
+
+.manual hr {
+  border: 0;
+  border-block-start: var(--line) solid var(--border);
+}
+
+/* imagem que não está na pasta do manual: fica o texto alternativo, sem ícone quebrado */
+.figura-ausente {
+  display: block;
+  padding: .75rem 1rem;
+  border: var(--line) dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+/* tabela larga rola dentro da própria caixa; a página nunca rola para os lados */
+.tabela-rolagem {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+.manual table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.manual th,
+.manual td {
+  padding: .5rem .75rem;
+  border-block-end: var(--line) solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.manual th {
+  color: var(--text-col);
+  font-weight: 600;
+}
+
+/* sumário: lista numerada sem marcador, um nível de recuo para os subtítulos */
+.sumario {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.sumario ol {
+  margin: 0;
+  padding-inline-start: 1rem;
+  list-style: none;
+}
+
+.sumario a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch);
+  min-inline-size: var(--touch);
+}
+
+/* novidades: uma versão por <details>, a atual aberta */
+.versao + .versao {
+  margin-block-start: .5rem;
+}
+
+.versao > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .75rem;
+  min-block-size: var(--touch);
+  padding: .375rem .75rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.versao > summary:hover {
+  background: var(--surface-3);
+}
+
+.versao-data {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.versao > .manual {
+  padding: .75rem .25rem 0;
+}
+
+.versao h3 {
+  margin-block-start: 1rem;
+  font-size: var(--fs-md);
+}

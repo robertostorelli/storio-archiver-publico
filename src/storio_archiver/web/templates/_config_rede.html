@@ -1,0 +1,84 @@
+{% from "_icones.html" import icone %}
+{% from "_pagina.html" import tokens with context %}
+{# Configurações: blocos Rede, Senha e HTTPS (formulário só para o papel local). #}
+<section class="area-rede painel" aria-labelledby="rede-titulo">
+  <header class="painel-topo"><h2 id="rede-titulo">{{ t("Rede") }}</h2></header>
+  <div class="painel-corpo">
+    {% if cfg.lan_access and not cfg.https %}
+    <div class="aviso {{ 'erro' if cfg.lan_allow_control else 'atencao' }}" role="note">
+      {{ icone("alerta") }}
+      <span>{{ t("Sem HTTPS, a senha e o que aparece na tela trafegam sem criptografia na rede local.") }}{% if cfg.lan_allow_control %} {{ t("Ligue o HTTPS antes de permitir o controle pela rede.") }}{% endif %}</span>
+    </div>
+    {% endif %}
+    {% if local %}
+    <form method="post" action="/configuracoes/rede">
+      {{ tokens() }}
+      <div class="botoes linha-acoes">
+        <label class="marcar"><input type="checkbox" name="acesso" value="1" data-marcado="settings.lan_access"{% if cfg.lan_access %} checked{% endif %}>{{ t("Permitir acesso pela rede") }}</label>
+        <label class="marcar"><input type="checkbox" name="controle" value="1" data-marcado="settings.lan_allow_control"{% if cfg.lan_allow_control %} checked{% endif %}>{{ t("Permitir controle pela rede") }}</label>
+        <button type="submit" class="botao">{{ t("Salvar") }}</button>
+      </div>
+      <p class="dica">{{ t("Ligar ou desligar o acesso pela rede vale na próxima abertura.") }}</p>
+    </form>
+    {% endif %}
+    <dl class="pares">
+      {% if not local %}
+      <dt>{{ t("Acesso pela rede") }}</dt>
+      <dd>{{ t("Ligado, com controle") if cfg.lan_allow_control else t("Ligado, somente acompanhar") }}</dd>
+      {% endif %}
+      <dt>{{ t("Endereço para a outra máquina") }}</dt>
+      <dd class="mono quebra-tudo">{% for endereco in enderecos %}{{ endereco }}{% if not loop.last %}<br>{% endif %}{% else %}{{ t("Nenhum") }}{% endfor %}</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="area-senha painel" aria-labelledby="senha-titulo">
+  <header class="painel-topo">
+    <h2 id="senha-titulo">{{ t("Senha") }}</h2>
+    <span class="etiqueta bom" data-mostra="settings.password_set"{% if not cfg.password_set %} hidden{% endif %}><span class="ponto"></span>{{ t("Senha criada") }}</span>
+    <span class="etiqueta atencao" data-esconde="settings.password_set"{% if cfg.password_set %} hidden{% endif %}>{{ t("Sem senha") }}</span>
+  </header>
+  <div class="painel-corpo">
+    {% if local %}
+    <form method="post" action="/configuracoes/senha">
+      {{ tokens() }}
+      <div class="linha-campos">
+        <div class="campo"><label class="rotulo" for="nova">{{ t("Nova senha") }}</label><input class="entrada-texto" type="password" id="nova" name="nova" autocomplete="new-password" minlength="8"></div>
+        <div class="campo"><label class="rotulo" for="repetir">{{ t("Repetir a senha") }}</label><input class="entrada-texto" type="password" id="repetir" name="repetir" autocomplete="new-password" minlength="8"></div>
+      </div>
+      <div class="botoes linha-acoes">
+        <button type="submit" class="botao primario" name="acao" value="salvar">{{ t("Trocar senha") if cfg.password_set else t("Criar senha") }}</button>
+        {% if cfg.password_set %}
+        <button type="submit" class="botao perigo" name="acao" value="remover" formnovalidate data-confirma="{{ t('Sem senha, ninguém entra pela rede. Remover a senha?') }}" data-confirma-titulo="{{ t('Remover senha') }}" data-confirma-ok="{{ t('Remover senha') }}">{{ t("Remover senha") }}</button>
+        {% endif %}
+      </div>
+    </form>
+    {% else %}
+    <p><span data-mostra="settings.password_set"{% if not cfg.password_set %} hidden{% endif %}>{{ t("Senha criada") }}</span><span data-esconde="settings.password_set"{% if cfg.password_set %} hidden{% endif %}>{{ t("Sem senha") }}</span></p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="area-https painel" aria-labelledby="https-titulo">
+  <header class="painel-topo"><h2 id="https-titulo">{{ t("HTTPS") }}</h2></header>
+  <div class="painel-corpo">
+    {% if local %}
+    <form method="post" action="/configuracoes/https">
+      {{ tokens() }}
+      <div class="botoes linha-acoes">
+        <label class="marcar"><input type="checkbox" name="ativo" value="1" data-marcado="settings.https"{% if cfg.https %} checked{% endif %}>{{ t("Usar HTTPS na rede") }}</label>
+        <button type="submit" class="botao">{{ t("Salvar") }}</button>
+      </div>
+    </form>
+    {% endif %}
+    <dl class="pares">
+      {% if not local %}
+      <dt>{{ t("Usar HTTPS na rede") }}</dt>
+      <dd><span data-mostra="settings.https"{% if not cfg.https %} hidden{% endif %}>{{ t("Sim") }}</span><span data-esconde="settings.https"{% if cfg.https %} hidden{% endif %}>{{ t("Não") }}</span></dd>
+      {% endif %}
+      <dt>{{ t("Impressão digital do certificado (SHA-256)") }}</dt>
+      <dd class="mono quebra-tudo" data-texto="settings.https_fingerprint">{{ cfg.https_fingerprint }}</dd>
+    </dl>
+    <p class="dica">{{ t("Confira a impressão digital no aviso do navegador da outra máquina.") }}</p>
+  </div>
+</section>

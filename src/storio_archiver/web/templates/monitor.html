@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_pagina.html" import raiz, cabecalho with context %}
+{% from "_estados.html" import texto with context %}
+{% block titulo %}{{ t("Monitor P5") }}{% endblock %}
+{% block conteudo %}
+{% set raiz_monitor = {"monitor": monitor} %}
+<div class="bento pagina-monitor" id="pagina" {{ raiz("monitor") }} data-monitor-url="/api/monitor" data-fingerprint="{{ monitor.fingerprint }}" data-job="{{ monitor.active_job_id }}">
+  {{ cabecalho(t("Monitor P5"), t("Os comandos enviados ao Archiware P5 e o que ele respondeu, com as senhas mascaradas."), "/monitor") }}
+  <div class="area-avisos">{% include "_avisos.html" %}</div>
+  <section class="area-status painel monitor-status" aria-labelledby="monitor-status-titulo">
+    <header class="painel-topo">
+      <h2 id="monitor-status-titulo">{{ t("Status do Archiware P5 em tempo real") }}</h2>
+      <span class="etiqueta teal job-ativo"><span class="ponto pulsa"></span>{{ t("Job ativo") }}</span>
+    </header>
+    <div class="painel-corpo">
+      {% for chave in ("action_text", "server_text", "activity_text", "job_text") %}
+      <p class="monitor-linha" data-monitor="{{ chave }}">{{ texto("monitor." ~ chave, raiz_monitor) }}</p>
+      {% endfor %}
+    </div>
+    <footer class="painel-rodape">
+      <span class="so-com-js">{{ t("Atualização automática ativa (1 s)") }}</span>
+      <a class="botao pequeno so-sem-js" href="/monitor">{{ t("Atualizar") }}</a>
+    </footer>
+  </section>
+  <section class="area-comandos painel monitor-bloco" aria-labelledby="monitor-comandos-titulo">
+    <header class="painel-topo">
+      <h2 id="monitor-comandos-titulo">{{ t("Últimos comandos gerados (Tcl / nsdchat)") }}</h2>
+      <div class="acoes">
+        <button type="button" class="botao pequeno so-com-js" data-copiar-texto="#monitor-comandos" data-copiar-aviso="#monitor-copiado">{{ t("Copiar comandos Tcl") }}</button>
+      </div>
+    </header>
+    <pre class="monitor-texto comandos" data-monitor="commands_text" tabindex="0" aria-labelledby="monitor-comandos-titulo">{{ monitor.commands_text }}</pre>
+    <textarea id="monitor-comandos" data-monitor="commands_plain" aria-label="{{ t('Comandos Tcl para copiar') }}" readonly hidden>{{ monitor.commands_plain }}</textarea>
+    <p class="painel-rodape" id="monitor-copiado" role="status" data-t-copiado="{{ t('Copiado') }}: {{ t('Comandos Tcl copiados para a área de transferência!') }}"></p>
+  </section>
+  <section class="area-resposta painel monitor-bloco" aria-labelledby="monitor-resposta-titulo">
+    <header class="painel-topo"><h2 id="monitor-resposta-titulo">{{ t("Última resposta do P5 (stdout)") }}</h2></header>
+    <pre class="monitor-texto resposta" data-monitor="output_text" tabindex="0" aria-labelledby="monitor-resposta-titulo">{{ monitor.output_text }}</pre>
+  </section>
+  <section class="area-historico painel monitor-bloco" aria-labelledby="monitor-historico-titulo">
+    <header class="painel-topo"><h2 id="monitor-historico-titulo">{{ t("Histórico recente de comandos") }}</h2></header>
+    <pre class="monitor-texto historico" data-monitor="history_text" tabindex="0" aria-labelledby="monitor-historico-titulo">{{ monitor.history_text }}</pre>
+  </section>
+</div>
+{% endblock %}

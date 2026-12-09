@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="{{ lang }}" class="escala-{{ escala }} sem-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#020d1f">
+  <meta name="color-scheme" content="dark">
+  <meta name="csrf-token" content="{{ csrf }}">
+  <title>{% block titulo %}{% endblock %} · Storio-Archiver</title>
+  <link rel="icon" type="image/png" href="/static/img/icon.png">
+  <link rel="preload" href="/static/fonts/plexsans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/sora.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/css/app.css?v={{ versao }}">
+  <script type="module" src="/static/js/app.js?v={{ versao }}"></script>
+</head>
+<body>
+{% block corpo %}
+  <a class="pular" href="#conteudo">{{ t("Pular para o conteúdo") }}</a>
+  <div class="casca">
+    {% include "_menu.html" %}
+    {# tabindex: a área principal é quem rola (trilho e barra completa); sem ele, página sem nada focável
+       (Ajuda) não rola pelo teclado (axe scrollable-region-focusable) #}
+    <div class="principal" tabindex="0">
+      <main id="conteudo" class="conteudo" tabindex="-1">
+        {% if inseguro %}
+        <div class="aviso atencao" id="faixa-insegura" role="note">
+          <strong>{{ t("Conexão sem criptografia") }}</strong>
+          <span>{{ t("Sem HTTPS, a senha e o que aparece na tela trafegam sem criptografia na rede local.") }}</span>
+        </div>
+        {% endif %}
+        {% block conteudo %}{% endblock %}
+      </main>
+    </div>
+  </div>
+{% endblock %}
+  {# Região única de anúncios para o leitor de tela: troca de passo e a cada 10 % (anuncio.js). #}
+  <div id="anuncio" class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-t-passo="{{ t('Etapa: {passo}') }}" data-t-percentual="{{ t('{rotulo}: {pct}%') }}"></div>
+  {# Atalhos de teclado (tecla ?, teclado.js): a lista e a caixa que desliga os atalhos de uma tecla. #}
+  <dialog id="atalhos" class="dialogo" aria-labelledby="atalhos-titulo">
+    <form method="dialog">
+      <div class="dialogo-topo"><h2 id="atalhos-titulo">{{ t("Atalhos de teclado") }}</h2></div>
+      <div class="dialogo-corpo">
+        {% include "_atalhos.html" %}
+        <label class="marcar"><input type="checkbox" id="atalhos-ligados" name="atalhos" value="1" data-atalhos-ligados checked>{{ t("Atalhos de uma tecla ligados") }}</label>
+      </div>
+      <div class="dialogo-rodape">
+        <button type="submit" class="botao" value="fechar" autofocus>{{ t("Fechar") }}</button>
+      </div>
+    </form>
+  </dialog>
+  {# Confirmação no estilo do Storio, nunca a do navegador: formulários com data-confirma (app.js). #}
+  <dialog id="confirmar" class="dialogo estreito" aria-labelledby="confirmar-titulo">
+    <form method="dialog">
+      <div class="dialogo-topo"><h2 id="confirmar-titulo" data-confirma-titulo>{{ t("Confirmar") }}</h2></div>
+      <div class="dialogo-corpo"><p data-confirma-texto></p></div>
+      <div class="dialogo-rodape">
+        <button type="submit" class="botao" value="cancelar">{{ t("Cancelar") }}</button>
+        <button type="submit" class="botao primario" value="ok" data-confirma-ok>{{ t("Confirmar") }}</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

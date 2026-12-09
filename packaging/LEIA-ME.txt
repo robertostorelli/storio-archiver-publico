@@ -1,0 +1,98 @@
+STORIO-ARCHIVER - COMO RODAR
+============================
+
+O que vem neste pacote
+----------------------
+- Windows: Storio-Archiver.exe (janela) e storio-archiver-cli.exe (terminal), na mesma pasta.
+- Mac: Storio-Archiver.app.
+- config.ini.example: modelo de configuração, com todas as chaves explicadas.
+- LEIA-ME.txt: este arquivo.
+
+Não é preciso instalar Python nem outro programa. No Windows 10, se a janela não abrir, instale o
+"Microsoft Edge WebView2 Runtime" (gratuito, da Microsoft); sem ele o app abre no navegador.
+
+O que você precisa ter
+----------------------
+1. config.ini com os dados do P5 (endereço, usuário, senha, SSH) e da planilha (ID e aba).
+2. A chave da conta de serviço do Google (arquivo .json) citada no config.ini.
+3. Acesso ao servidor P5: nsdchat instalado nesta máquina, ou SSH até o servidor.
+
+Esses arquivos NÃO vêm no pacote, porque guardam senhas. Há dois jeitos de colocá-los:
+
+Jeito A - importar do Bufalos (recomendado)
+  1. Abra o Storio-Archiver e vá em Configurações > "Importar do Bufalos".
+  2. Informe a pasta do Bufalos Archiver (a que tem o config.ini e o .json) e confirme.
+  3. O app copia o config.ini, a chave .json citada nele e o .env, sem apagar nada do Bufalos.
+  4. Feche e abra o app de novo.
+
+Jeito B - modo portátil (tudo nesta pasta)
+  1. Copie o config.ini do Bufalos (ou o config.ini.example renomeado para config.ini e preenchido)
+     para ESTA pasta, ao lado do Storio-Archiver.exe (no Mac, ao lado do Storio-Archiver.app).
+  2. Copie a chave .json do Google para a mesma pasta, com o nome citado no config.ini.
+  3. Abra o app. Logs e configurações passam a ficar nesta pasta.
+
+ATENÇÃO ANTES DE ABRIR
+----------------------
+- Com "scheduler_enabled = true" no config.ini (é o padrão, como no Bufalos), o app começa a
+  GRAVAÇÃO REAL em fita sozinho assim que abre, dentro do horário do agendador.
+- Se o Bufalos ainda está gravando com a mesma planilha, NÃO rode os dois juntos: os dois pegariam
+  as mesmas linhas. Para o primeiro teste, deixe "scheduler_enabled = false" e "debug = true" e use
+  "Simular gravação". O roteiro completo está no manual (Ajuda > seção 2 e 3).
+
+Primeira abertura
+-----------------
+- Windows: ANTES de descompactar, clique com o botão direito no .zip > Propriedades > marque
+  "Desbloquear" > OK. Se já descompactou, abra o PowerShell na pasta do programa e rode:
+      Get-ChildItem -Recurse | Unblock-File
+  Sem isso o Windows bloqueia uma parte do programa e a janela própria não abre (o app abre no
+  navegador, com o aviso "A janela própria não abriu").
+- Windows: aviso do SmartScreen -> "Mais informações" -> "Executar assim mesmo" (o app não tem
+  assinatura digital ainda).
+- Mac: botão direito no app -> Abrir -> Abrir. Se pedir, libere em Ajustes do Sistema >
+  Privacidade e Segurança, e permita "Rede local" e o acesso aos volumes.
+- O manual completo está dentro do app, na página Ajuda.
+
+Onde ficam os dados (sem modo portátil)
+---------------------------------------
+- Windows: %APPDATA%\Storio-Archiver
+- Mac: ~/Library/Application Support/Storio-Archiver
+
+
+STORIO-ARCHIVER - HOW TO RUN
+============================
+
+What this package has
+---------------------
+- Windows: Storio-Archiver.exe (window) and storio-archiver-cli.exe (terminal), in the same folder.
+- Mac: Storio-Archiver.app.
+- config.ini.example: configuration template, every key explained (comments in Portuguese).
+- LEIA-ME.txt: this file.
+
+No Python or other program is needed. On Windows 10, if the window does not open, install the free
+"Microsoft Edge WebView2 Runtime"; without it the app opens in the browser.
+
+What you need
+-------------
+1. config.ini with the P5 data (address, user, password, SSH) and the spreadsheet (ID and tab).
+2. The Google service account key (.json file) named in config.ini.
+3. Access to the P5 server: nsdchat on this computer, or SSH to the server.
+
+These files are NOT in the package because they hold passwords. Two ways to add them:
+
+Option A - import from Bufalos (recommended)
+  Open the app, go to Settings > "Import from Bufalos", point to the Bufalos Archiver folder, then reopen.
+
+Option B - portable mode (everything in this folder)
+  Put config.ini and the Google .json key in THIS folder, next to Storio-Archiver.exe (on a Mac,
+  next to Storio-Archiver.app), then open the app.
+
+Windows: before unzipping, right-click the .zip > Properties > tick "Unblock". If already unzipped,
+run "Get-ChildItem -Recurse | Unblock-File" in PowerShell inside the program folder. Otherwise the app
+window does not open and the app falls back to the browser.
+
+WARNING BEFORE OPENING
+----------------------
+With "scheduler_enabled = true" (the default, as in Bufalos) the app starts REAL tape archiving by
+itself as soon as it opens, inside the scheduler window. Do not run it together with Bufalos on the
+same spreadsheet. For the first test use "scheduler_enabled = false", "debug = true" and "Simulate recording".
+The full guide is inside the app, on the Help page.

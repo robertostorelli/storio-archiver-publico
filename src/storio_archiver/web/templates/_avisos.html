@@ -1,0 +1,58 @@
+{% from "_icones.html" import icone %}
+{% from "_estados.html" import texto with context %}
+{# Avisos do topo de cada página (a pilha area-avisos): retorno, conexão caída, parte do retrato que falhou e pendências. #}
+{% set classes = {"ok": "certo", "info": "", "atencao": "atencao", "erro": "erro"} %}
+{% for mensagem in mensagens %}
+<div class="aviso {{ classes.get(mensagem.level, '') }} mensagem" role="{{ 'alert' if mensagem.level == 'erro' else 'status' }}">
+  {{ icone("check" if mensagem.level == "ok" else ("erro" if mensagem.level == "erro" else ("info" if mensagem.level == "info" else "alerta"))) }}
+  {% if mensagem.title %}<strong>{{ t(mensagem.title) }}</strong>{% endif %}
+  {% if mensagem.text %}<span class="texto-legado">{{ t(mensagem.text) }}</span>{% endif %}
+  {% if mensagem.detail %}<span class="texto-legado mono">{{ mensagem.detail }}</span>{% endif %}
+</div>
+{% endfor %}
+<div class="aviso atencao faixa" id="faixa-desconectado" role="status">
+  {{ icone("desconectado") }}
+  <span class="faixa-curta">{{ t("Desconectado do servidor, tentando de novo…") }}</span>
+  <span class="faixa-longa">{{ t("Sem conexão com o Storio-Archiver. A página volta sozinha quando ele responder.") }}</span>
+  <div class="botoes"><button type="button" class="botao pequeno so-com-js" data-tentar-agora>{{ t("Tentar agora") }}</button></div>
+</div>
+<div class="aviso atencao" role="status" data-mostra="degraded"{% if not app.get("degraded") %} hidden{% endif %}>
+  {{ icone("alerta") }}
+  <span>{{ t("Parte desta página não pôde ser lida agora. Os valores mostrados podem estar desatualizados; o detalhe ficou no log.") }}</span>
+</div>
+<div class="aviso atencao" role="status" data-esconde="settings.config_exists"{% if app.settings.config_exists %} hidden{% endif %}>
+  {{ icone("alerta") }}
+  <strong>{{ t("Configuração não encontrada") }}</strong>
+  <span>{{ t("Coloque o config.ini na pasta de dados ou importe do Bufalos em Configurações.") }} <a href="/configuracoes">{{ t("Abrir as Configurações") }}</a></span>
+</div>
+{% if pagina == "configuracoes" %}
+<div class="aviso atencao" role="status" data-mostra="settings.write_failed"{% if not app.settings.get("write_failed") %} hidden{% endif %}>
+  {{ icone("alerta") }}
+  <span>{{ t("Valeu agora, mas não foi possível gravar no config.ini: vale só até fechar.") }}</span>
+</div>
+{% endif %}
+{% if pagina in ("gravacao", "varredura") %}
+<div class="aviso erro" role="alert" data-mostra="warnings.pend03"{% if app.warnings.pend03 is not true %} hidden{% endif %}>
+  {{ icone("cadeado") }}
+  <strong>{{ t("Planilha em somente leitura") }}</strong>
+  <span>{{ t("A planilha está em somente leitura. A gravação em fita acontece, mas a planilha não é atualizada: status e Job ID não são gravados, e com o agendador ligado o mesmo item pode ser gravado de novo.") }}</span>
+</div>
+{% endif %}
+{% if pagina == "varredura" %}
+<div class="aviso atencao" role="note">
+  {{ icone("info") }}
+  <span>{{ t('"Logado" aqui quer dizer que o P5 devolveu um identificador para a pasta. Isso não prova que ela está no catálogo. Confira as linhas marcadas "sem fita nem data" antes de apagar qualquer original.') }}</span>
+</div>
+{% endif %}
+{% if pagina == "gravacao" %}
+<div class="aviso atencao" role="status" data-mostra="flow.inferred_jobs"{% if not app.flow.inferred_jobs %} hidden{% endif %}>
+  {{ icone("alerta") }}
+  <strong>{{ t("Job ID deduzido") }}</strong>
+  <span>{{ t("O Job ID de pelo menos um item foi deduzido da resposta do P5 (não veio um número limpo). Confira o job no P5 antes de confiar no resultado.") }}</span>
+  <span class="texto-legado mono" data-texto="flow.inferred_text" data-traduz>{{ texto("flow.inferred_text") }}</span>
+</div>
+<div class="aviso atencao" role="status" data-mostra="flow.auto_started"{% if not app.flow.auto_started %} hidden{% endif %}>
+  {{ icone("alerta") }}
+  <span>{{ t("Esta gravação foi iniciada sozinha pelo agendador, em modo real.") }}</span>
+</div>
+{% endif %}

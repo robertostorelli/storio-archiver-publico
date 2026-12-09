@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% from "_pagina.html" import raiz, cabecalho with context %}
+{% block titulo %}{{ t("Log") }}{% endblock %}
+{% block conteudo %}
+{% set h = historico %}
+{% set consulta = "arquivo=" ~ h.file_index ~ "&nivel=" ~ (h.level | urlencode) ~ "&busca=" ~ (h.query | urlencode) %}
+<div class="bento pagina-log{{ '' if acesso.is_local else ' sem-nivel' }}" id="pagina" {{ raiz("log", "state,log" if ao_vivo else "state") }} data-limite-log="500">
+  {{ cabecalho(t("Log"), t("O histórico do que o Storio-Archiver registrou, com as linhas mais novas primeiro."), "/log?" ~ consulta ~ "&pagina=" ~ h.page) }}
+  <div class="area-avisos">{% include "_avisos.html" %}</div>
+  <section class="area-filtro painel" aria-labelledby="filtro-titulo">
+    <header class="painel-topo"><h2 id="filtro-titulo">{{ t("Filtro") }}</h2></header>
+    <div class="painel-corpo">
+      <form method="get" action="/log">
+        <div class="linha-campos">
+          <div class="campo">
+            <label class="rotulo" for="arquivo">{{ t("Arquivo") }}</label>
+            <select class="selecao" id="arquivo" name="arquivo">
+              {% for arquivo in arquivos %}
+              <option value="{{ arquivo.index }}"{% if arquivo.index == h.file_index %} selected{% endif %}>{{ arquivo.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="campo">
+            <label class="rotulo" for="nivel">{{ t("Nível") }}</label>
+            <select class="selecao" id="nivel" name="nivel">
+              <option value="">{{ t("Todos") }}</option>
+              {% for nome in niveis %}
+              <option value="{{ nome }}"{% if nome == h.level %} selected{% endif %}>{{ nome }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="campo">
+            <label class="rotulo" for="busca">{{ t("Busca") }}</label>
+            <input class="entrada-texto" type="search" id="busca" name="busca" value="{{ h.query }}" maxlength="200" data-foco-busca>
+          </div>
+        </div>
+        <div class="botoes linha-acoes">
+          <button type="submit" class="botao primario">{{ t("Filtrar") }}</button>
+          {% if acesso.is_local %}<a class="botao" href="/log/suporte.zip" download>{{ t("Exportar para suporte") }}</a>{% endif %}
+        </div>
+      </form>
+    </div>
+  </section>
+  {% if acesso.is_local %}
+  {% set volta = "/log" %}
+  {% include "_nivel_log.html" %}
+  {% endif %}
+  <section class="area-historico painel console" aria-labelledby="historico-titulo">
+    <header class="painel-topo">
+      <h2 id="historico-titulo">{{ t("Histórico") }}</h2>
+      <div class="acoes">
+        <span class="painel-nota mono">{{ t("1 linha") if h.total == 1 else t("{n} linhas", n=numero(h.total)) }}</span>
+        {% if ao_vivo %}
+        <span class="etiqueta atencao console-novas" id="log-novas" hidden data-t-novas="{{ t('{n} linhas novas') }}" data-t-nova="{{ t('1 linha nova') }}"></span>
+        <button type="button" class="botao pequeno so-com-js" data-pausa="#log-rolagem" aria-pressed="false"
+                data-t-pausar="{{ t('Pausar') }}" data-t-continuar="{{ t('Continuar') }}">{{ icone("pausa") }}{{ icone("play") }}<span class="pausa-rotulo">{{ t("Pausar") }}</span></button>
+        {% else %}
+        <span class="etiqueta">{{ t("Ao vivo só sem filtro") }}</span>
+        {% endif %}
+      </div>
+    </header>
+    <div class="console-janela">
+      <div class="console-linhas historico" id="log-rolagem" role="log" aria-live="off" aria-labelledby="historico-titulo" tabindex="0">
+        {%- for linha in linhas_log %}
+        <div class="log-linha nivel-{{ linha.level | lower }}">{{ linha.line }}{% set sobre = descricao_codigo(linha.line) %}{% if sobre %}<span class="log-descricao">{{ sobre }}</span>{% endif %}</div>
+        {%- endfor %}
+      </div>
+      <div class="vazio console-vazio" id="log-vazio"{% if linhas_log %} hidden{% endif %}><strong>{{ t("Nenhuma linha com esse filtro") if (h.level or h.query) else t("Nenhuma linha ainda") }}</strong></div>
+    </div>
+    <footer class="painel-rodape botoes">
+      <span>{{ t("Página {n} de {m}", n=h.page, m=h.pages) }}</span>
+      {% if h.page > 1 %}<a class="botao pequeno" href="/log?{{ consulta }}&amp;pagina={{ h.page - 1 }}">{{ t("Anterior") }}</a>{% endif %}
+      {% if h.page < h.pages %}<a class="botao pequeno" href="/log?{{ consulta }}&amp;pagina={{ h.page + 1 }}">{{ t("Próxima") }}</a>{% endif %}
+    </footer>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}{{ t("Entrar") }}{% endblock %}
+{% block corpo %}
+<div class="entrada">
+  <header class="entrada-marca">
+    <div class="entrada-logo">
+      <img src="/static/img/storio-logo-app.png" alt="Storio" width="529" height="150">
+      <span class="marca-produto">Archiver</span>
+    </div>
+    <div class="entrada-desenho" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="entrada-frase">
+      <p class="entrada-chamada">{{ t("O arquivo em fita da sua produção") }}</p>
+      <p>{{ t("Gravação em LTO, varredura e acompanhamento do Archiware P5 em um só lugar.") }}</p>
+    </div>
+  </header>
+
+  <main id="conteudo" class="entrada-centro">
+    <div class="cartao-entrada">
+      <h1>{{ t("Entrar") }}</h1>
+      {% set expirou = erro == "A página ficou aberta por muito tempo. Tente de novo." %}
+      {% if expirou %}
+      <div class="aviso atencao" role="status">{{ icone("relogio") }}<strong>{{ t("Sua sessão expirou") }}</strong><span>{{ t(erro, **erro_campos) }}</span></div>
+      {% elif erro %}
+      <div class="aviso erro" role="alert">{{ icone("erro") }}<span>{{ t(erro, **erro_campos) }}</span></div>
+      {% endif %}
+      {% if senha_definida %}
+      <p class="lead">{{ t("Digite a senha de acesso deste Storio-Archiver.") }}</p>
+      <form method="post" action="/entrar">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <div class="campo">
+          <label class="rotulo" for="senha">{{ t("Senha") }}</label>
+          <input class="entrada-texto" type="password" id="senha" name="senha" autocomplete="current-password" required autofocus>
+        </div>
+        <div class="campo">
+          <button type="submit" class="botao primario bloco">{{ t("Entrar") }}</button>
+        </div>
+      </form>
+      {% else %}
+      <div class="aviso" role="status">
+        {{ icone("alerta") }}
+        <strong>{{ t("A senha de acesso ainda não foi criada") }}</strong>
+        <span>{{ t("Crie a senha no computador onde o Storio-Archiver está instalado, em Configurações.") }}</span>
+      </div>
+      {% endif %}
+      {% if acesso.loopback %}
+      <p class="dica">{{ t("Neste computador, abra pelo Storio-Archiver: a janela entra sozinha, sem senha.") }}</p>
+      {% elif senha_definida %}
+      <p class="dica">{{ t("Sem HTTPS, a senha trafega sem criptografia na rede local.") if not https else t("A conexão com este Storio-Archiver é criptografada.") }}</p>
+      {% endif %}
+    </div>
+    <nav class="idioma" aria-label="{{ t('Idioma') }}">
+      {% for codigo, nome in idiomas %}
+      {% if not loop.first %}<span aria-hidden="true">·</span>{% endif %}
+      {% if codigo == lang %}
+      <span class="idioma-opcao" aria-current="true" lang="{{ codigo }}">{{ nome }}</span>
+      {% else %}
+      <a class="idioma-opcao" href="/entrar?idioma={{ codigo }}" lang="{{ codigo }}" hreflang="{{ codigo }}">{{ nome }}</a>
+      {% endif %}
+      {% endfor %}
+    </nav>
+  </main>
+</div>
+{% endblock %}

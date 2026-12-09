@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR" class="escala-100 com-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vitrine de componentes · Storio-Archiver</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<div class="principal">
+<main id="conteudo" class="conteudo">
+  <div class="bento pagina-solo">
+  <div class="pagina-cabecalho area-cab">
+    <div>
+      <h1>Vitrine de componentes</h1>
+      <p class="sub">Só existe no app de desenvolvimento: serve para conferir os componentes que as próximas páginas vão usar.</p>
+    </div>
+    <div class="acoes">
+      <button type="button" class="botao">Padrão</button>
+      <button type="button" class="botao primario">Iniciar gravação</button>
+      <button type="button" class="botao perigo">Parar</button>
+      <button type="button" class="botao fantasma">Fantasma</button>
+      <button type="button" class="botao pequeno">Pequeno</button>
+      <button type="button" class="botao" disabled>Desligado</button>
+      <span class="etiqueta atencao">Somente acompanhar</span>
+    </div>
+  </div>
+  <div class="area-avisos">
+
+  <div class="aviso"><strong>Informação</strong><span>Um acesso liberado chega ao app em até 30 minutos.</span></div>
+  <div class="aviso certo"><strong>Concluído</strong><span>A gravação terminou sem alertas.</span></div>
+  <div class="aviso atencao"><strong>Planilha em modo somente leitura</strong><span>Os jobs serão gravados sem atualizar a planilha.</span><div class="botoes"><a class="botao pequeno" href="#">Ver detalhes</a></div></div>
+  <div class="aviso erro"><strong>Erro</strong><span>O P5 não respondeu.</span></div>
+  </div>
+  <div class="area-conteudo">
+
+  <section class="numeros" aria-label="Números">
+    <div class="numeros-grade">
+      <article class="numero"><h2 class="numero-rotulo">Progresso geral</h2><p class="numero-valor">42,7%</p></article>
+      <article class="numero"><h2 class="numero-rotulo">Tamanho</h2><p class="numero-valor">1,2TB</p></article>
+      <article class="numero atencao"><h2 class="numero-rotulo">Velocidade</h2><p class="numero-valor">61,0 MB/s</p></article>
+      <article class="numero erro"><h2 class="numero-rotulo">Tempo restante</h2><p class="numero-valor">Parado</p></article>
+    </div>
+  </section>
+
+  <section class="painel">
+    <header class="painel-topo"><h2>Item atual</h2><span class="etiqueta teal"><span class="ponto"></span>Gravando</span></header>
+    <div class="painel-corpo">
+      <div class="progresso">
+        <div class="anel">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="anel-fundo" cx="60" cy="60" r="54"/><circle class="anel-frente" cx="60" cy="60" r="54" pathLength="100" stroke-dashoffset="57"/></svg>
+          <div class="anel-valor">43%</div>
+        </div>
+        <ol class="passos">
+          <li class="feito"><span class="passo-ponto"></span>Conexão</li>
+          <li class="feito"><span class="passo-ponto"></span>Planilha</li>
+          <li class="feito"><span class="passo-ponto"></span>Leitura local</li>
+          <li class="atual"><span class="passo-ponto"></span>Gravando</li>
+          <li class="falhou"><span class="passo-ponto"></span>Conclusão</li>
+          <li><span class="passo-ponto"></span>Próximo item</li>
+        </ol>
+      </div>
+      <div class="uso"><progress class="uso-barra" value="42" max="100" aria-label="Progresso do item">42%</progress></div>
+    </div>
+    <footer class="painel-rodape">Rodapé do painel, em surface-2.</footer>
+  </section>
+
+  <section class="painel">
+    <header class="painel-topo"><h2>Agendador</h2></header>
+    <div class="painel-corpo">
+      <div class="linha-campos">
+        <div class="campo"><label class="rotulo" for="de">De</label><input class="entrada-texto mono" id="de" value="21:00"></div>
+        <div class="campo"><label class="rotulo" for="ate">Até</label><input class="entrada-texto mono" id="ate" value="06:00"></div>
+        <div class="campo"><label class="rotulo" for="nivel">Nível do log</label><select class="selecao" id="nivel"><option>DEBUG</option><option>INFO</option></select></div>
+      </div>
+      <p class="dica">O horário vale na hora, inclusive para um fluxo em andamento.</p>
+      <div class="botoes">
+        <label class="marcar"><input type="checkbox" checked>Agendador ligado</label>
+        <label class="marcar"><input type="checkbox">Processar Logado</label>
+        <span class="etiqueta">Neutra</span><span class="etiqueta bom"><span class="ponto"></span>Pronto</span><span class="etiqueta atencao">Alerta</span><span class="etiqueta perigo">Erro</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="painel">
+    <header class="painel-topo"><h2>Varredura</h2><span class="painel-nota">3 pastas</span></header>
+    <div class="tabela-rolagem">
+      <table class="tabela">
+        <thead><tr><th aria-sort="ascending"><button type="button" class="tabela-ordenar">Pasta</button></th><th><button type="button" class="tabela-ordenar">Status no P5</button></th><th>Planilha</th><th>Tamanho</th></tr></thead>
+        <tbody>
+          <tr><td>EXEMPLO_FILME_2026</td><td><span class="etiqueta bom"><span class="ponto"></span>Arquivado</span></td><td>Concluido</td><td>1,2TB</td></tr>
+          <tr><td>EXEMPLO_SERIE_T02</td><td><span class="etiqueta atencao"><span class="ponto"></span>Sem fita nem data</span></td><td>Processando</td><td>742GB</td></tr>
+          <tr><td>EXEMPLO_COMERCIAL</td><td><span class="etiqueta">Não logada</span></td><td>Não cadastrada</td><td>88GB</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="vazio"><strong>Nenhuma pasta ainda</strong><span>Cole os caminhos e escolha Escanear.</span></div>
+  </section>
+
+  <dl class="atalhos">
+    <div class="atalho"><dt><kbd>?</kbd></dt><dd>Mostrar os atalhos</dd></div>
+    <div class="atalho"><dt><kbd>g</kbd> <kbd>v</kbd></dt><dd>Ir para a Varredura</dd></div>
+  </dl>
+  </div>
+  </div>
+
+  <dialog class="dialogo estreito" open>
+    <div class="dialogo-topo"><h2>Iniciar gravação real?</h2></div>
+    <div class="dialogo-corpo"><p>As pastas da fila serão gravadas em fita. Isso não pode ser desfeito.</p></div>
+    <div class="dialogo-rodape"><button type="button" class="botao">Cancelar</button><button type="button" class="botao primario">Iniciar gravação</button></div>
+  </dialog>
+</main>
+</div>
+</body>
+</html>

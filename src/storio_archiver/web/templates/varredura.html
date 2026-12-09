@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% from "_pagina.html" import raiz, cabecalho, tokens with context %}
+{% from "_estados.html" import marca, texto with context %}
+{% block titulo %}{{ t("Varredura") }}{% endblock %}
+{% block conteudo %}
+{% set scan = app.scan %}
+{% set controla = acesso.can_control %}
+<div class="bento pagina-varredura" id="pagina" {{ raiz("varredura") }} {{ marca(app, "fase:scan.phase ocupado:scan.busy incluindo:scan.inserting") }}>
+  {{ cabecalho(t("Varredura"), t("Compare pastas com o catálogo do P5 e com a planilha antes de gravar."), "/varredura?pagina=" ~ pagina_atual) }}
+  <div class="area-avisos">{% include "_avisos.html" %}</div>
+
+  <section class="area-aviso-varredura resultado" id="aviso-varredura" aria-labelledby="aviso-varredura-titulo" role="status" {{ marca(app, "nivel:scan.notice.level") }}
+           data-mostra="scan.notice"{% if not scan.notice %} hidden{% endif %}>
+    <span class="resultado-icone">{{ icone("check") }}{{ icone("erro") }}</span>
+    <div class="resultado-corpo">
+      <h2 class="resultado-titulo" id="aviso-varredura-titulo" data-texto="scan.notice.title" data-traduz>{{ texto("scan.notice.title") }}</h2>
+      <p class="texto-legado" data-texto="scan.notice.text" data-traduz>{{ texto("scan.notice.text") }}</p>
+    </div>
+    {% if controla %}
+    <form class="resultado-acoes" method="post" action="/varredura/dispensar">
+      {{ tokens() }}
+      <button type="submit" class="botao pequeno">{{ t("Dispensar") }}</button>
+    </form>
+    {% endif %}
+  </section>
+
+  {% if controla %}
+  <section class="area-entrada painel" aria-labelledby="pastas-titulo">
+    <header class="painel-topo"><h2 id="pastas-titulo">{{ t("Pastas para comparar") }}</h2></header>
+    <div class="painel-corpo">
+      <form id="form-escanear" method="post" action="/varredura/escanear">
+        {{ tokens() }}
+        <div class="campo">
+          <label class="rotulo" for="pastas">{{ t("Cole uma pasta base (ex.: {exemplo}) para varrer todas as subpastas, ou cole caminhos diretos, um por linha.", exemplo="Y:\\01_CLIENTE") }}</label>
+          <textarea class="area-texto mono" id="pastas" name="pastas" rows="4" data-preserva data-foco-busca>{{ scan.text_input }}</textarea>
+          <p class="dica so-sem-js">{{ t("Cole com Ctrl+V no campo.") }}</p>
+        </div>
+        <div class="campo">
+          <label class="marcar"><input type="checkbox" name="subpastas" value="1"{% if scan.expand_subdirs %} checked{% endif %}>{{ t("Varrer subpastas de 1º nível") }}</label>
+          <p class="dica">{{ t("Marcado: lista cada subpasta da pasta colada. Desmarcado: trata o caminho como a própria pasta do projeto.") }}</p>
+        </div>
+        <div class="botoes linha-acoes">
+          <button type="submit" class="botao primario" data-desliga="scan.busy"{% if scan.busy %} disabled{% endif %}>{{ icone("varredura") }}{{ t("Escanear e comparar") }}</button>
+          <button type="button" class="botao so-com-js" data-colar="#pastas">{{ t("Colar") }}</button>
+          <button type="submit" class="botao" formaction="/varredura/limpar" data-limpar="#pastas">{{ t("Limpar") }}</button>
+          {% if debug %}<a class="botao fantasma" href="/monitor">{{ t("Ver comandos do P5") }}</a>{% endif %}
+        </div>
+      </form>
+    </div>
+  </section>
+  {% else %}
+  <div class="area-entrada painel somente-acompanhar">
+    <div class="painel-corpo">
+      <p><span class="etiqueta atencao"><span class="ponto"></span>{{ t("Somente acompanhar") }}</span></p>
+      <p class="rotulo">{{ t("Pastas para comparar") }}</p>
+      <pre class="texto-colado mono" data-texto="scan.text_input">{{ scan.text_input }}</pre>
+    </div>
+  </div>
+  {% endif %}
+
+  <section class="area-progresso painel" aria-labelledby="progresso-titulo">
+    <header class="painel-topo"><h2 id="progresso-titulo">{{ t("Progresso") }}</h2></header>
+    <div class="painel-corpo">
+      <p class="texto-legado" data-texto="scan.status_text" data-traduz>{{ texto("scan.status_text") }}</p>
+      <div class="uso"><progress class="uso-barra" max="100" value="{{ scan.progress_pct }}" data-valor="scan.progress_pct" data-anuncia="percentual" data-anuncia-rotulo="{{ t('Varredura') }}" aria-label="{{ t('Progresso da varredura') }}">{{ scan.progress_pct }}%</progress></div>
+    </div>
+  </section>
+
+  {% include "_numeros_varredura.html" %}
+
+  <section class="area-acoes painel" aria-labelledby="acoes-tabela-titulo">
+    <header class="painel-topo"><h2 id="acoes-tabela-titulo">{{ t("Ações da tabela") }}</h2></header>
+    <div class="painel-corpo">
+      {% if controla %}
+      <form class="botoes linha-acoes" method="post" action="/varredura/selecao">
+        {{ tokens() }}
+        <input type="hidden" name="pagina" value="{{ pagina_atual }}">
+        <button type="submit" class="botao" name="acao" value="nao_logadas" data-desliga="scan.busy"{% if scan.busy %} disabled{% endif %}>{{ t("Selecionar não logadas no P5") }}</button>
+        <button type="submit" class="botao" name="acao" value="nao_cadastradas" data-desliga="scan.busy"{% if scan.busy %} disabled{% endif %}>{{ t("Selecionar não cadastradas") }}</button>
+        <button type="submit" class="botao" name="acao" value="todas" data-desliga="scan.busy"{% if scan.busy %} disabled{% endif %}>{{ t("Marcar todas") }}</button>
+        <button type="submit" class="botao" name="acao" value="nenhuma" data-desliga="scan.busy"{% if scan.busy %} disabled{% endif %}>{{ t("Desmarcar todas") }}</button>
+      </form>
+      {% endif %}
+      <div class="botoes linha-acoes">
+        <a class="botao" href="/varredura/exportar.csv" download>{{ t("Exportar CSV") }}</a>
+        <a class="botao" href="/varredura/copiar" data-copiar-de="/varredura/tabela.tsv">{{ t("Copiar como tabela") }}</a>
+      </div>
+      <p class="fraco"><span data-texto="scan.export_text" data-traduz>{{ texto("scan.export_text") }}</span> <span id="copia-estado" role="status" data-t-copiado="{{ t('Tabela copiada.') }}"></span></p>
+      {% if controla %}
+      <form class="botoes linha-acoes" method="post" action="/varredura/adicionar">
+        {{ tokens() }}
+        <input type="hidden" name="rev" value="{{ scan.rev }}">
+        <input type="hidden" name="pagina" value="{{ pagina_atual }}">
+        <input type="hidden" name="confirmado" value="1" disabled data-confirmado>
+        <button type="submit" class="botao primario" data-liga="scan.can_insert" data-esconde="scan.inserting" data-confirma-titulo="{{ t('Confirmação de inclusão') }}" data-confirma-ok="{{ t('Adicionar') }}"
+                data-confirma="{{ t("Deseja adicionar {n} pasta(s) à planilha com status 'AutoLogagem'?", n=scan.selected) ~ '\n\n' ~ t('Elas ficarão disponíveis para o fluxo automático de gravação.') }}"{% if not scan.can_insert %} disabled{% endif %}{% if scan.inserting %} hidden{% endif %}>{{ icone("planilha") }}{{ t("Adicionar selecionadas na planilha") }}</button>
+        <button type="button" class="botao primario" disabled data-mostra="scan.inserting"{% if not scan.inserting %} hidden{% endif %}>{{ icone("planilha") }}{{ t("Adicionando…") }}</button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+
+  {% include "_tabela_varredura.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% from "_pagina.html" import raiz, cabecalho, tokens with context %}
+{% from "_estados.html" import texto with context %}
+{% block titulo %}{{ t("Configurações") }}{% endblock %}
+{% block conteudo %}
+{% set cfg = app.settings %}
+{% set local = acesso.is_local %}
+<div class="bento pagina-configuracoes" id="pagina" {{ raiz("configuracoes") }}>
+  {{ cabecalho(t("Configurações"), t("O que este Storio-Archiver está usando e o que dá para mudar pela tela."), "/configuracoes") }}
+  <div class="area-avisos">{% include "_avisos.html" %}</div>
+
+  <div class="area-aparelho{{ ' sem-config' if not cfg.config_exists else '' }}">
+  <section class="painel" aria-labelledby="aparelho-titulo">
+    <header class="painel-topo">
+      <h2 id="aparelho-titulo">{{ t("Este aparelho") }}</h2>
+      {% if cfg.config_exists %}
+      <span class="etiqueta bom"><span class="ponto"></span>{{ t("Configuração carregada") }}</span>
+      {% else %}
+      <span class="etiqueta atencao"><span class="ponto"></span>{{ t("Sem configuração") }}</span>
+      {% endif %}
+    </header>
+    <div class="painel-corpo pares-caixa">
+      <dl class="pares">
+        <dt>{{ t("Versão") }}</dt><dd class="mono">{{ versao }}</dd>
+        <dt>{{ t("Modo") }}</dt><dd>{{ t(modo) }}</dd>
+        {% if aparelho %}
+        <dt>{{ t("Pasta de dados") }}</dt><dd class="mono quebra-tudo">{{ caminho(aparelho.pasta_dados) }}</dd>
+        <dt>{{ t("Arquivo de configuração") }}</dt><dd class="mono quebra-tudo">{{ caminho(aparelho.arquivo_config) }}</dd>
+        <dt>{{ t("Pasta de logs") }}</dt><dd class="mono quebra-tudo">{{ caminho(aparelho.pasta_logs) }}</dd>
+        {% endif %}
+      </dl>
+      {% if local %}
+      <form class="botoes linha-acoes" method="post" action="/configuracoes/abrir-pasta">
+        {{ tokens() }}
+        <button type="submit" class="botao">{{ icone("pasta") }}{{ t("Abrir pasta") }}</button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if not cfg.config_exists and local %}
+  <section class="painel importar" aria-labelledby="importar-titulo">
+    <header class="painel-topo"><h2 id="importar-titulo">{{ t("Importar do Bufalos") }}</h2></header>
+    <div class="painel-corpo">
+      <form method="post" action="/configuracoes/importar">
+        {{ tokens() }}
+        <div class="campo">
+          <label class="rotulo" for="origem">{{ t("Pasta do Bufalos Archiver ou caminho do config.ini") }}</label>
+          <input class="entrada-texto mono" type="text" id="origem" name="origem" maxlength="4096" required>
+        </div>
+        <div class="botoes linha-acoes"><button type="submit" class="botao primario">{{ t("Importar do Bufalos") }}</button></div>
+      </form>
+    </div>
+  </section>
+  {% endif %}
+  </div>
+
+  {% include "_config_tela.html" %}
+  {% include "_config_rede.html" %}
+
+  {% set volta = "/configuracoes" %}
+  {% include "_nivel_log.html" %}
+
+  <section class="area-demais painel" aria-labelledby="demais-titulo">
+    <header class="painel-topo"><h2 id="demais-titulo">{{ t("Demais chaves") }}</h2></header>
+    <div class="painel-corpo pares-caixa">
+      <dl class="pares">
+        <dt>{{ t("Servidor P5 (IP)") }}</dt><dd class="mono" data-texto="settings.p5_ip">{{ cfg.p5_ip }}</dd>
+        <dt>{{ t("Volume de destino") }}</dt><dd class="mono" data-texto="settings.p5_volume">{{ cfg.p5_volume }}</dd>
+        <dt>{{ t("Conexão SSH") }}</dt><dd data-texto="settings.ssh_text" data-traduz>{{ texto("settings.ssh_text") }}</dd>
+        <dt>{{ t("Página da planilha") }}</dt><dd data-texto="settings.spreadsheet_page">{{ cfg.spreadsheet_page }}</dd>
+        <dt>{{ t("ID da planilha") }}</dt><dd class="mono" data-texto="settings.spreadsheet_id">{{ cfg.spreadsheet_id }}</dd>
+        <dt>{{ t("Agendador") }}</dt><dd><span class="mono" data-texto="settings.scheduler_start">{{ cfg.scheduler_start }}</span> – <span class="mono" data-texto="settings.scheduler_end">{{ cfg.scheduler_end }}</span></dd>
+        <dt>{{ t("Porta") }}</dt><dd class="mono" data-texto="settings.port">{{ cfg.port }}</dd>
+      </dl>
+    </div>
+    <footer class="painel-rodape">{{ t("Para mudar, edite o config.ini e abra o Storio-Archiver de novo.") }}</footer>
+  </section>
+</div>
+{% endblock %}

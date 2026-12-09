@@ -1,0 +1,31 @@
+/* Utilitários: pequenos ajustes de uma propriedade só, que vencem os componentes. */
+.sr-only {
+  position: absolute;
+  inline-size: .0625rem;
+  block-size: .0625rem;
+  margin: -.0625rem;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+}
+
+.fraco {
+  color: var(--text-dim);
+}
+
+.quebra-tudo {
+  overflow-wrap: anywhere;
+}
+
+/* o que só faz sentido com ou sem JavaScript */
+.com-js .so-sem-js,
+.sem-js .so-com-js {
+  display: none;
+}

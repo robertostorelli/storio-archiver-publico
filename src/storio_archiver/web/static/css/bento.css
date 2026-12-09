@@ -1,0 +1,134 @@
+/* Bento: a mecânica da grade, as áreas comuns (cab e avisos) e as faixas f1 a f5. As faixas são da
+   largura da área principal (container "principal"), com recuo pela largura da janela quando o
+   navegador não tem container query. Cada página (bento-<página>.css) só declara, para cada faixa,
+   as áreas (--areas-fN), as linhas (--linhas-fN) e, quando difere do padrão, as colunas
+   (--colunas-fN). O HTML fica na ordem de leitura e de teclado; nunca "dense". */
+.bento {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--linhas-f1, none);
+  grid-template-areas: var(--areas-f1, none);
+  column-gap: var(--gap);
+  align-content: start;
+  inline-size: 100%;
+  max-inline-size: var(--layout-max);
+  margin-inline: auto;
+}
+
+/* o espaço entre linhas vai no próprio bloco, não na grade: uma área sem bloco (resultado ou avisos
+   escondidos) não deixa vão */
+.bento > * {
+  min-inline-size: 0;
+  margin-block-end: var(--gap);
+}
+
+/* áreas comuns a toda página */
+.area-cab {
+  grid-area: cab;
+}
+
+.area-avisos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-sm);
+  grid-area: avisos;
+}
+
+/* pilha sem aviso visível some (não sobra o vão da grade); a faixa de desconectado só conta
+   quando a conexão caiu (quem a mostra é o CSS dos estados) */
+.area-avisos:not(:has(> :not([hidden], [id="faixa-desconectado"]))) {
+  display: none;
+}
+
+html[data-conexao="reconectando"] .bento > .area-avisos,
+html[data-conexao="sem-resposta"] .bento > .area-avisos {
+  display: flex;
+}
+
+/* ---------- faixas pela largura da área principal ---------- */
+@container principal (min-width: 40rem) {
+  .bento {
+    grid-template-columns: repeat(var(--colunas-f2, 2), minmax(0, 1fr));
+    grid-template-rows: var(--linhas-f2, none);
+    grid-template-areas: var(--areas-f2, none);
+  }
+}
+
+@container principal (min-width: 84rem) {
+  .bento {
+    grid-template-columns: repeat(var(--colunas-f3, 3), minmax(0, 1fr));
+    grid-template-rows: var(--linhas-f3, none);
+    grid-template-areas: var(--areas-f3, none);
+  }
+}
+
+@container principal (min-width: 134rem) {
+  .bento {
+    grid-template-columns: repeat(var(--colunas-f4, 4), minmax(0, 1fr));
+    grid-template-rows: var(--linhas-f4, none);
+    grid-template-areas: var(--areas-f4, none);
+  }
+}
+
+@container principal (min-width: 196rem) {
+  .bento {
+    grid-template-columns: repeat(var(--colunas-f5, 5), minmax(0, 1fr));
+    grid-template-rows: var(--linhas-f5, none);
+    grid-template-areas: var(--areas-f5, none);
+  }
+}
+
+/* ---------- recuo: navegador sem container query, as mesmas faixas pela largura da janela ---------- */
+@supports not (container-type: inline-size) {
+  @media (min-width: 47.5em) {
+    .bento {
+      grid-template-columns: repeat(var(--colunas-f2, 2), minmax(0, 1fr));
+      grid-template-rows: var(--linhas-f2, none);
+      grid-template-areas: var(--areas-f2, none);
+    }
+  }
+
+  @media (min-width: 100em) {
+    .bento {
+      grid-template-columns: repeat(var(--colunas-f3, 3), minmax(0, 1fr));
+      grid-template-rows: var(--linhas-f3, none);
+      grid-template-areas: var(--areas-f3, none);
+    }
+  }
+
+  @media (min-width: 160em) {
+    .bento {
+      grid-template-columns: repeat(var(--colunas-f4, 4), minmax(0, 1fr));
+      grid-template-rows: var(--linhas-f4, none);
+      grid-template-areas: var(--areas-f4, none);
+    }
+  }
+
+  @media (min-width: 240em) {
+    .bento {
+      grid-template-columns: repeat(var(--colunas-f5, 5), minmax(0, 1fr));
+      grid-template-rows: var(--linhas-f5, none);
+      grid-template-areas: var(--areas-f5, none);
+    }
+  }
+}
+
+/* ---------- páginas de um bloco só (confirmações, encerrar) ---------- */
+.pagina-solo {
+  --areas-f1: "cab" "avisos" "conteudo";
+  --areas-f2: var(--areas-f1);
+  --areas-f3: var(--areas-f1);
+  --areas-f4: var(--areas-f1);
+  --areas-f5: var(--areas-f1);
+  --colunas-f2: 1;
+  --colunas-f3: 1;
+  --colunas-f4: 1;
+  --colunas-f5: 1;
+
+  max-inline-size: 48rem;
+}
+
+.area-conteudo {
+  grid-area: conteudo;
+}

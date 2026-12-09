@@ -1,0 +1,36 @@
+{% from "_icones.html" import icone %}
+{# Peças repetidas das páginas: atributos da raiz (contrato com o JavaScript), cabeçalho (área cab do
+   bento) e campos escondidos. #}
+{% macro raiz(nome, topicos="state") -%}
+data-pagina="{{ nome }}" data-cursor="{{ cursor }}" data-topicos="{{ topicos }}"
+     data-textos-url="/api/textos?v={{ versao }}"
+     data-t-conectado="{{ t('Ao vivo') }}"
+     data-t-reconectando="{{ t('Desconectado, tentando de novo…') }}"
+     data-t-parado="{{ t('Sem atualização ao vivo') }}"
+     data-t-sse="{{ t('Fluxo contínuo (SSE)') }}"
+     data-t-consulta="{{ t('Consulta a cada 1,5 s') }}"
+     data-t-linhas="{{ t('{n} linhas') }}"
+     data-t-linha="{{ t('1 linha') }}"
+{%- endmacro %}
+
+{% macro cabecalho(titulo, sub, href) %}
+<div class="pagina-cabecalho area-cab">
+  <div>
+    <h1>{{ titulo }}</h1>
+    {% if sub %}<p class="sub">{{ sub }}</p>{% endif %}
+  </div>
+  <div class="acoes">
+    <span class="etiqueta atencao etiqueta-desatualizado">{{ icone("desconectado") }}{{ t("Desatualizado") }}</span>
+    {% if not acesso.can_control %}
+    <span class="etiqueta atencao">{{ icone("cadeado") }}{{ t("Somente acompanhar") }}</span>
+    {% endif %}
+    {% if href %}
+    <a class="botao so-sem-js" href="{{ href }}">{{ icone("atualizar") }}{{ t("Atualizar") }}</a>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro tokens() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="form_token" value="{{ token_unico() }}">
+{%- endmacro %}

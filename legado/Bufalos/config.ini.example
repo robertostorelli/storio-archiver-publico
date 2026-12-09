@@ -1,0 +1,28 @@
+[P5]
+name = P5
+ip = 192.168.1.11
+user = administrador
+password = TROQUE_AQUI
+volume = /Volumes/volume_ocf
+nsdchat_path = C:\Program Files\ARCHIWARE\P5\bin\nsdchat.exe
+use_ssh = true
+ssh_use_sudo = false
+ssh_nsdchat_path = /usr/local/aw/binaries/Linux/unknown/64/nsdchat
+ssh_use_awsock = false
+
+[GoogleSheets]
+ID = ID_DA_PLANILHA
+Page = Ingest
+json = credenciais-google.json
+
+email = CONTA_DE_SERVICO@PROJETO.iam.gserviceaccount.com
+ingest_json = credenciais-google.json
+processar_Logado = false
+
+[General]
+debug = false
+
+[Scheduler]
+scheduler_enabled = true
+scheduler_start = 21:00
+scheduler_end = 06:00

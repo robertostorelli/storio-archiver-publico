@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% from "_pagina.html" import raiz, cabecalho with context %}
+{# Ajuda: sumário, manual (no idioma da tela; o inglês cai para o português se faltar), novidades do
+   CHANGELOG, dados deste app e atalhos. O HTML do manual e das novidades vem de web/markdown_safe.py,
+   que já escapa o HTML cru do .md; por isso entra sem novo escape. #}
+{% block titulo %}{{ t("Ajuda") }}{% endblock %}
+{% block conteudo %}
+<div class="bento pagina-ajuda" id="pagina" {{ raiz("ajuda") }}>
+  {{ cabecalho(t("Ajuda"), t("O manual do Storio-Archiver, as novidades de cada versão e onde ficam os arquivos dele."), "") }}
+  <div class="area-avisos">{% include "_avisos.html" %}</div>
+  <nav class="area-sumario painel" aria-labelledby="sumario-titulo">
+    <header class="painel-topo"><h2 id="sumario-titulo">{{ t("Sumário") }}</h2></header>
+    <div class="painel-corpo">
+      <ol class="sumario">
+        {% for item in manual.toc %}
+        <li><a href="#{{ item.ident }}">{{ item.text }}</a>
+          {% if item.children %}
+          <ol>
+            {% for filho in item.children %}<li><a href="#{{ filho.ident }}">{{ filho.text }}</a></li>{% endfor %}
+          </ol>
+          {% endif %}
+        </li>
+        {% endfor %}
+        <li><a href="#novidades">{{ t("Novidades") }}</a></li>
+        <li><a href="#sobre">{{ t("Este Storio-Archiver") }}</a></li>
+        <li><a href="#atalhos-de-teclado">{{ t("Atalhos de teclado") }}</a></li>
+      </ol>
+    </div>
+  </nav>
+  <section class="area-manual painel" id="manual" aria-labelledby="manual-titulo" data-manual="{{ 'presente' if manual.found else 'ausente' }}">
+    <header class="painel-topo"><h2 id="manual-titulo">{{ t("Manual de uso") }}</h2></header>
+    <div class="painel-corpo">
+      {% if manual.fallback %}
+      <div class="aviso" role="note">{{ icone("info") }}<span>{{ t("O manual em inglês ainda não está nesta versão. Abaixo está o manual em português.") }}</span></div>
+      {% endif %}
+      {% if manual.found %}
+      <div class="manual" lang="{{ manual.lang }}">{{ manual.html }}</div>
+      {% else %}
+      <div class="vazio"><strong>{{ t("Manual não encontrado") }}</strong><span>{{ t("O manual não veio nesta instalação. Baixe de novo o Storio-Archiver ou peça ajuda ao suporte.") }}</span></div>
+      {% endif %}
+    </div>
+  </section>
+  <section class="area-novidades painel" id="novidades" aria-labelledby="novidades-titulo">
+    <header class="painel-topo"><h2 id="novidades-titulo">{{ t("Novidades") }}</h2></header>
+    <div class="painel-corpo">
+      {% if lang != "pt-BR" %}<p class="dica">{{ t("As novidades estão escritas em português.") }}</p>{% endif %}
+      {% for versao_item in novidades %}
+      <details class="versao"{% if versao_item.opened %} open{% endif %}>
+        <summary>
+          <span class="mono">{{ versao_item.title }}</span>
+          {% if versao_item.date %}<span class="versao-data">{{ versao_item.date }}</span>{% endif %}
+          {% if versao_item.current %}<span class="etiqueta teal">{{ t("Versão em uso") }}</span>{% endif %}
+        </summary>
+        <div class="manual" lang="pt-BR">{{ versao_item.html }}</div>
+      </details>
+      {% else %}
+      <div class="vazio"><strong>{{ t("Lista de novidades não encontrada") }}</strong></div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="area-sobre painel" id="sobre" aria-labelledby="sobre-titulo">
+    <header class="painel-topo"><h2 id="sobre-titulo">{{ t("Este Storio-Archiver") }}</h2></header>
+    <div class="painel-corpo pares-caixa">
+      <dl class="pares">
+        <dt>{{ t("Versão") }}</dt><dd class="mono">{{ versao }}</dd>
+        <dt>{{ t("Modo") }}</dt><dd>{{ t(modo) }}</dd>
+        <dt>{{ t("Acesso") }}</dt><dd>{{ t(papel) }}</dd>
+        {% if aparelho %}
+        <dt>{{ t("Pasta de dados") }}</dt><dd class="mono quebra-tudo">{{ caminho(aparelho.pasta_dados) }}</dd>
+        {% endif %}
+      </dl>
+    </div>
+    {% if acesso.is_local %}
+    <footer class="painel-rodape">
+      <a class="botao" href="/log/suporte.zip" download>{{ t("Exportar para suporte") }}</a>
+      <span class="dica">{{ t("Gera um .zip com o log e a configuração, sem senhas, para mandar ao suporte.") }}</span>
+    </footer>
+    {% endif %}
+  </section>
+  <section class="area-atalhos painel" id="atalhos-de-teclado" aria-labelledby="ajuda-atalhos-titulo">
+    <header class="painel-topo"><h2 id="ajuda-atalhos-titulo">{{ icone("teclado") }}{{ t("Atalhos de teclado") }}</h2></header>
+    <div class="painel-corpo">
+      <p class="dica so-sem-js">{{ t("Os atalhos precisam de JavaScript.") }}</p>
+      {% include "_atalhos.html" %}
+    </div>
+  </section>
+</div>
+{% endblock %}

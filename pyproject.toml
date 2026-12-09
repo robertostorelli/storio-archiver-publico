@@ -1,0 +1,73 @@
+[project]
+name = "storio-archiver"
+dynamic = ["version"]
+description = "Storio-Archiver: arquivamento em fita LTO com o Archiware P5."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.9",
+    "markdown>=3.6",
+    "paramiko>=3.0",
+    "cryptography>=42",
+    "gspread>=5.10",
+    "google-auth>=2.20",
+    "google-auth-oauthlib>=1.0",
+    "pandas>=2.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+desktop = ["pywebview>=5.3"]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6"]
+build = ["pyinstaller>=6.10"]
+
+[project.scripts]
+storio-archiver = "storio_archiver.app.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.dynamic]
+version = { attr = "storio_archiver.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+# O manual, o CHANGELOG e as imagens do manual moram fora do pacote (docs/ e a raiz). No executável, o
+# storio-archiver.spec os copia para storio_archiver/web/ajuda/; rodando do código-fonte, a Ajuda lê de
+# docs/ (veja web/help.py).
+storio_archiver = [
+    "web/locales/*/*.json",
+    "web/templates/*.html",
+    "web/static/css/*.css",
+    "web/static/css/components/*.css",
+    "web/static/js/*.js",
+    "web/static/img/*",
+    "web/static/fonts/*.woff2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+extend-exclude = ["legado"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "C901", "UP", "T20"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.per-file-ignores]
+"src/storio_archiver/app/cli.py" = ["T20"]
+"tests/**" = ["T20"]
+"scripts/**" = ["T20"]

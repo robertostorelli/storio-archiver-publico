@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_pagina.html" import cabecalho, tokens with context %}
+{% block titulo %}{{ t("Encerrar o Storio-Archiver?") }}{% endblock %}
+{% block conteudo %}
+<div class="bento pagina-solo">
+  {{ cabecalho(t("Encerrar o Storio-Archiver?"), "", "") }}
+  <div class="area-avisos">{% include "_avisos.html" %}</div>
+  <section class="area-conteudo painel{{ ' perigo' if app.flow.busy else '' }}" aria-labelledby="encerrar-titulo">
+    <header class="painel-topo"><h2 id="encerrar-titulo">{{ t("Encerrar") }}</h2></header>
+    <div class="painel-corpo">
+      {% if app.flow.busy %}
+      <p>{{ t("Há uma gravação em andamento. Se você encerrar agora, o Storio-Archiver deixa de acompanhar o job e a planilha não recebe o status final. O job já enviado ao P5 continua lá.") }}</p>
+      <p><strong>{{ t("Encerrar mesmo assim?") }}</strong></p>
+      {% else %}
+      <p>{{ t("O Storio-Archiver vai fechar neste computador.") }}</p>
+      {% endif %}
+      <form method="post" action="/encerrar">
+        {{ tokens() }}
+        <input type="hidden" name="confirmado" value="1">
+        <div class="botoes linha-acoes">
+          <button type="submit" class="botao perigo">{{ t("Encerrar") }}</button>
+          <a class="botao" href="/gravacao">{{ t("Cancelar") }}</a>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+/* Etiqueta em pílula, com ponto colorido opcional. O texto quebra linha; o vermelho sobre fundo vermelho
+   suave é o --danger-ink (o --danger ali não passa de 4,5:1). */
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  max-inline-size: 100%;
+  padding: .125rem .5625rem;
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  color: var(--text-dim);
+  font-size: var(--fs-min);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.etiqueta .icone {
+  inline-size: .875rem;
+  block-size: .875rem;
+}
+
+.etiqueta .ponto {
+  flex: none;
+  inline-size: .375rem;
+  block-size: .375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.etiqueta.teal {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.etiqueta.bom,
+.etiqueta[data-vivo="conectado"] {
+  border-color: var(--good-line);
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.etiqueta.atencao,
+.etiqueta[data-vivo="reconectando"] {
+  border-color: var(--warn-line);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.etiqueta.perigo,
+.etiqueta[data-vivo="erro"] {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
+/* "Desatualizado" no cabeçalho: escondida por padrão; o CSS dos estados a mostra quando a conexão
+   cai (html[data-conexao]) */
+.etiqueta-desatualizado {
+  display: none;
+}

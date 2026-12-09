@@ -1,0 +1,148 @@
+/* Base: fontes locais, raiz em % (respeita o zoom), texto, links, ícones, foco e movimento reduzido.
+   Só tema escuro: a marca não tem tema claro e o app roda em sala de máquina. */
+@font-face {
+  font-family: "Sora";
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("../fonts/sora.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("../fonts/plexsans.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/plexmono-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/plexmono-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/plexmono-600.woff2") format("woff2");
+}
+
+html {
+  font-size: calc(100% * var(--ui-scale) * var(--degrau));
+  color-scheme: dark;
+  background: var(--bg);
+  scrollbar-color: var(--surface-3) transparent;
+}
+
+body {
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  text-underline-offset: .15em;
+}
+
+a:hover {
+  color: var(--accent-strong);
+  text-decoration: underline;
+}
+
+strong {
+  font-weight: 600;
+}
+
+/* números alinhados em toda parte onde o valor muda ao vivo */
+time,
+progress,
+td,
+dd {
+  font-variant-numeric: tabular-nums;
+}
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+}
+
+/* ícones: caixa 24x24, só traço de 1.8 com pontas redondas */
+.icone {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:focus-visible {
+  outline: .125rem solid var(--accent);
+  outline-offset: .125rem;
+}
+
+/* sobre o botão principal (fundo teal) o contorno fica no teal claro, para se destacar do botão */
+.primario:focus-visible {
+  outline-color: var(--accent-strong);
+}
+
+:target {
+  scroll-margin-block-start: calc(var(--topbar-height) + 1rem);
+}
+
+::selection {
+  background: var(--accent-line);
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,55 @@
+{% from "_pagina.html" import tokens with context %}
+{# Configurações: blocos Interface e Depuração (formulário só para o papel local). #}
+<section class="area-interface painel" aria-labelledby="interface-titulo">
+  <header class="painel-topo"><h2 id="interface-titulo">{{ t("Interface") }}</h2></header>
+  <div class="painel-corpo">
+    {% if local %}
+    <form method="post" action="/configuracoes/interface">
+      {{ tokens() }}
+      <div class="linha-campos">
+        <div class="campo">
+          <label class="rotulo" for="idioma-padrao">{{ t("Idioma") }}</label>
+          <select class="selecao" id="idioma-padrao" name="idioma">
+            {% for codigo, nome in idiomas %}
+            <option value="{{ codigo }}" lang="{{ codigo }}"{% if codigo == cfg.language %} selected{% endif %}>{{ nome }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="campo">
+          <label class="rotulo" for="tamanho">{{ t("Tamanho da interface") }}</label>
+          <select class="selecao" id="tamanho" name="tamanho">
+            {% for valor in escalas %}
+            <option value="{{ valor }}"{% if valor == cfg.ui_scale %} selected{% endif %}>{{ valor }}%</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="botoes linha-acoes"><button type="submit" class="botao">{{ t("Salvar") }}</button></div>
+    </form>
+    {% else %}
+    <dl class="pares">
+      <dt>{{ t("Idioma") }}</dt><dd data-texto="settings.language">{{ cfg.language }}</dd>
+      <dt>{{ t("Tamanho da interface") }}</dt><dd class="mono"><span data-texto="settings.ui_scale">{{ cfg.ui_scale }}</span>%</dd>
+    </dl>
+    {% endif %}
+  </div>
+</section>
+
+<section class="area-depuracao painel" aria-labelledby="depuracao-titulo">
+  <header class="painel-topo"><h2 id="depuracao-titulo">{{ t("Depuração") }}</h2></header>
+  <div class="painel-corpo">
+    {% if local %}
+    <form method="post" action="/configuracoes/debug">
+      {{ tokens() }}
+      <label class="marcar"><input type="checkbox" name="ativo" value="1" data-marcado="settings.debug"{% if cfg.debug %} checked{% endif %}>{{ t("Modo debug") }}</label>
+      <p class="dica">{{ t("Mostra Simular gravação e o Monitor P5.") }}</p>
+      <div class="botoes linha-acoes"><button type="submit" class="botao">{{ t("Salvar") }}</button></div>
+    </form>
+    {% else %}
+    <dl class="pares">
+      <dt>{{ t("Modo debug") }}</dt>
+      <dd><span data-mostra="settings.debug"{% if not cfg.debug %} hidden{% endif %}>{{ t("Sim") }}</span><span data-esconde="settings.debug"{% if cfg.debug %} hidden{% endif %}>{{ t("Não") }}</span></dd>
+    </dl>
+    {% endif %}
+  </div>
+</section>

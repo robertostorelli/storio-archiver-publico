@@ -1,0 +1,77 @@
+/* Varredura: áreas por faixa (contrato do M3, item 3.3). HTML: cab, avisos, aviso-varredura,
+   entrada, progresso, numeros, acoes (a barra de ações da tabela, antes dela) e tabela. Em f4 e f5 a
+   barra de ações vira uma coluna à esquerda da tabela, com os botões empilhados. */
+.pagina-varredura {
+  --areas-f1: "cab" "avisos" "aviso-varredura" "entrada" "progresso" "numeros" "acoes" "tabela";
+  --areas-f2:
+    "cab cab" "avisos avisos" "aviso-varredura aviso-varredura" "entrada progresso"
+    "entrada numeros" "acoes acoes" "tabela tabela";
+  --areas-f3:
+    "cab cab cab" "avisos avisos avisos" "aviso-varredura aviso-varredura aviso-varredura"
+    "entrada entrada progresso" "entrada entrada numeros" "acoes acoes acoes" "tabela tabela tabela";
+  --areas-f4:
+    "cab cab cab cab" "avisos avisos avisos avisos"
+    "aviso-varredura aviso-varredura aviso-varredura aviso-varredura"
+    "entrada entrada progresso numeros" "acoes tabela tabela tabela";
+  --areas-f5:
+    "cab cab cab cab cab" "avisos avisos avisos avisos avisos"
+    "aviso-varredura aviso-varredura aviso-varredura aviso-varredura aviso-varredura"
+    "entrada entrada progresso numeros numeros" "acoes tabela tabela tabela tabela";
+}
+
+.pagina-varredura > .area-aviso-varredura {
+  grid-area: aviso-varredura;
+}
+
+.pagina-varredura > .area-entrada {
+  grid-area: entrada;
+}
+
+.pagina-varredura > .area-progresso {
+  grid-area: progresso;
+}
+
+.pagina-varredura > .area-numeros {
+  grid-area: numeros;
+}
+
+.pagina-varredura > .area-acoes {
+  grid-area: acoes;
+}
+
+.pagina-varredura > .area-tabela {
+  grid-area: tabela;
+}
+
+/* barra de ações em coluna ao lado da tabela: botões empilhados, largura total */
+@container principal (min-width: 134rem) {
+  .pagina-varredura > .area-acoes {
+    align-self: start;
+  }
+
+  .pagina-varredura > .area-acoes :is(.botoes, .linha-acoes) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pagina-varredura > .area-acoes :is(.botoes, .linha-acoes) .botao {
+    inline-size: 100%;
+  }
+}
+
+@supports not (container-type: inline-size) {
+  @media (min-width: 160em) {
+    .pagina-varredura > .area-acoes {
+      align-self: start;
+    }
+
+    .pagina-varredura > .area-acoes :is(.botoes, .linha-acoes) {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .pagina-varredura > .area-acoes :is(.botoes, .linha-acoes) .botao {
+      inline-size: 100%;
+    }
+  }
+}

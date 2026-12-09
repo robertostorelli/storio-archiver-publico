@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% from "_pagina.html" import raiz, cabecalho, tokens with context %}
+{% from "_estados.html" import marca, texto with context %}
+{% block titulo %}{{ t("Gravação") }}{% endblock %}
+{% block conteudo %}
+{% set flow = app.flow %}
+{% set cfg = app.settings %}
+{% set nivel = flow.result.level if flow.result else "" %}
+{% set passos = [("conexao", t("Conexão")), ("planilha", t("Planilha")), ("leitura_local", t("Leitura local")), ("fita", t("Fita")), ("envio", t("Envio")), ("gravando", t("Gravando")), ("conclusao", t("Conclusão"))] %}
+<div class="bento pagina-gravacao" id="pagina" {{ raiz("gravacao", "state,log") }} data-limite-console="2000">
+  {{ cabecalho(t("Gravação"), t("Grave em fita LTO as pastas da fila da planilha e acompanhe cada item."), "/gravacao") }}
+  <div class="area-avisos">{% include "_avisos.html" %}</div>
+
+  <section class="area-resultado resultado" id="resultado" aria-labelledby="resultado-titulo" role="status" {{ marca(app, "nivel:flow.result.level") }}
+           data-mostra="flow.result"{% if not flow.result %} hidden{% endif %}>
+    <span class="resultado-icone">{{ icone("check") }}{{ icone("alerta") }}{{ icone("erro") }}{{ icone("parar") }}{{ icone("info") }}</span>
+    <div class="resultado-corpo">
+      <h2 class="resultado-titulo" id="resultado-titulo" data-texto="flow.result.title" data-traduz>{{ texto("flow.result.title") }}</h2>
+      <p class="texto-legado" data-texto="flow.result.text" data-traduz>{{ texto("flow.result.text") }}</p>
+      {% set quando %}<span class="mono" data-data-hora="flow.result.finished_at">{{ terminou_em }}</span>{% endset %}
+      <p class="resultado-quando">{{ t("Terminou em {quando}") | e | replace("{quando}", quando) }}</p>
+      <p class="resultado-passo" data-mostra="flow.step_failed"{% if not flow.step_failed %} hidden{% endif %}>
+        {%- set falhou %}{% for chave, nome in passos %}<span data-mostra-igual="flow.step_failed:{{ chave }}"{% if flow.step_failed != chave %} hidden{% endif %}>{{ nome }}</span>{% endfor %}{% endset -%}
+        {{ t("Passo que falhou: {passo}") | e | replace("{passo}", falhou) }}
+      </p>
+    </div>
+    {% if acesso.can_control %}
+    <form class="resultado-acoes" method="post" action="/gravacao/dispensar">
+      {{ tokens() }}
+      <button type="submit" class="botao pequeno">{{ t("Dispensar") }}</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="area-numeros numeros" aria-labelledby="numeros-titulo" {{ marca(app, "fase:flow.phase resultado:flow.result.level") }}>
+    <h2 class="sr-only" id="numeros-titulo">{{ t("Resumo") }}</h2>
+    <div class="numeros-grade">
+      <article class="numero numero-geral{{ ' erro' if nivel == 'erro' else '' }}">
+        <h3 class="numero-rotulo">{{ t("Progresso geral") }}</h3>
+        <p class="numero-valor texto" data-texto="flow.overall_text">{{ flow.overall_text }}</p>
+      </article>
+      <article class="numero">
+        <h3 class="numero-rotulo">{{ t("Tamanho / arquivos") }}</h3>
+        <p class="numero-valor texto" data-texto="flow.size_text" data-traduz>{{ texto("flow.size_text") }}</p>
+      </article>
+      <article class="numero">
+        <h3 class="numero-rotulo">{{ t("Velocidade de gravação") }}</h3>
+        <p class="numero-valor texto" data-texto="flow.speed_text" data-traduz>{{ texto("flow.speed_text") }}</p>
+      </article>
+      <article class="numero">
+        <h3 class="numero-rotulo">{{ t("Tempo restante") }}</h3>
+        <p class="numero-valor texto" data-texto="flow.eta_text" data-traduz>{{ texto("flow.eta_text") }}</p>
+      </article>
+    </div>
+  </section>
+
+  {% include "_gravacao_item.html" %}
+  {% include "_gravacao_acoes.html" %}
+
+  <section class="area-console painel console" aria-labelledby="console-titulo" data-run-no="{{ flow.run_no }}">
+    <header class="painel-topo">
+      <h2 id="console-titulo">{{ t("Console de log") }}</h2>
+      <div class="acoes">
+        <span class="painel-nota mono" id="console-contagem">{{ t("1 linha") if linhas_log | length == 1 else t("{n} linhas", n=numero(linhas_log | length)) }}</span>
+        <span class="etiqueta atencao console-novas" id="console-novas" hidden data-t-novas="{{ t('{n} linhas novas') }}" data-t-nova="{{ t('1 linha nova') }}"></span>
+        <button type="button" class="botao pequeno so-com-js" data-pausa="#console-rolagem" aria-pressed="false"
+                data-t-pausar="{{ t('Pausar') }}" data-t-continuar="{{ t('Continuar') }}">{{ icone("pausa") }}{{ icone("play") }}<span class="pausa-rotulo">{{ t("Pausar") }}</span></button>
+      </div>
+    </header>
+    <div class="console-janela">
+      <div class="console-linhas" id="console-rolagem" role="log" aria-live="off" aria-labelledby="console-titulo" tabindex="0">
+        <div id="console-linhas">
+          {%- for linha in linhas_log %}
+          <div class="log-linha nivel-{{ linha.level | lower }}">{{ linha.line }}</div>
+          {%- endfor %}
+        </div>
+      </div>
+      <div class="vazio console-vazio" id="console-vazio"{% if linhas_log %} hidden{% endif %}>
+        <strong>{{ t("Nenhuma linha ainda") }}</strong>
+        <span>{{ t("O que o Storio-Archiver registrar aparece aqui na hora.") }}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="area-config painel" aria-labelledby="config-titulo">
+    <header class="painel-topo"><h2 id="config-titulo">{{ t("Configuração carregada") }}</h2></header>
+    <div class="painel-corpo pares-caixa">
+      <dl class="pares">
+        <dt>{{ t("Servidor P5 (IP)") }}</dt><dd class="mono" data-texto="settings.p5_ip">{{ cfg.p5_ip }}</dd>
+        <dt>{{ t("Volume de destino") }}</dt><dd class="mono" data-texto="settings.p5_volume">{{ cfg.p5_volume }}</dd>
+        <dt>{{ t("Conexão SSH") }}</dt><dd data-texto="settings.ssh_text" data-traduz>{{ texto("settings.ssh_text") }}</dd>
+        <dt>{{ t("Página da planilha") }}</dt><dd data-texto="settings.spreadsheet_page">{{ cfg.spreadsheet_page }}</dd>
+        <dt>{{ t("ID da planilha") }}</dt><dd class="mono" data-texto="settings.spreadsheet_id">{{ cfg.spreadsheet_id }}</dd>
+      </dl>
+    </div>
+  </section>
+</div>
+{% endblock %}

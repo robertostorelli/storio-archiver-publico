@@ -1,0 +1,90 @@
+{% from "_icones.html" import icone %}
+{% from "_pagina.html" import tokens with context %}
+{% from "_estados.html" import marca with context %}
+{# Gravação: os blocos Ações (sempre existe; sem controle só diz que é somente acompanhar) e Agendador. #}
+{% set pend03 = app.warnings.pend03 is true %}
+{% set planilha = debug and acesso.is_local %}
+{% set texto_confirma = t("ATENÇÃO: Você está prestes a iniciar a gravação REAL no servidor LTO Archiware P5.") ~ "\n\n" ~ t("Deseja prosseguir com a gravação LIVE?") %}
+{% set texto_pend03 = t("A planilha está em somente leitura. A gravação em fita acontece, mas a planilha não é atualizada: status e Job ID não são gravados, e com o agendador ligado o mesmo item pode ser gravado de novo.") %}
+{% set horario = "([01]?[0-9]|2[0-3]):[0-5][0-9]" %}
+<section class="area-acoes painel acoes-gravacao" aria-labelledby="acoes-titulo" {{ marca(app, "ocupado:flow.busy parando:flow.stop_requested somente-leitura:warnings.pend03") }}
+         {%- if acesso.can_control %} data-recarrega="warnings.pend03" data-recarrega-valor="{{ 'true' if pend03 else 'false' }}"{% endif %}>
+  <header class="painel-topo"><h2 id="acoes-titulo">{{ t("Ações") }}</h2></header>
+  <div class="painel-corpo">
+    {% if acesso.can_control %}
+    <p class="nota-somente-leitura" data-mostra="warnings.pend03"{% if not pend03 %} hidden{% endif %}>{{ icone("cadeado") }}<span>{{ t("Planilha em somente leitura: a confirmação pede um aviso a mais.") }}</span></p>
+    <div class="botoes linha-acoes">
+      <button type="submit" class="botao primario" form="form-agendador" formaction="/gravacao/iniciar" formnovalidate name="modo" value="live" data-desliga="flow.busy"
+              data-confirma="{{ texto_confirma ~ ('\n\n' ~ texto_pend03 if pend03 else '') }}" data-confirma-titulo="{{ t('Confirmação de execução real') }}" data-confirma-ok="{{ t('Iniciar mesmo assim') if pend03 else t('Iniciar gravação real') }}"{% if flow.busy %} disabled{% endif %}>{{ icone("play") }}{{ t("Iniciar gravação real") }}</button>
+      <form method="post" action="/gravacao/parar">
+        {{ tokens() }}
+        <button type="submit" class="botao perigo" data-liga="flow.busy" data-esconde="flow.stop_requested"{% if not flow.busy %} disabled{% endif %}{% if flow.stop_requested %} hidden{% endif %}>{{ icone("parar") }}{{ t("Parar") }}</button>
+        <button type="button" class="botao perigo" disabled data-mostra="flow.stop_requested"{% if not flow.stop_requested %} hidden{% endif %}>{{ icone("parar") }}{{ t("Parando…") }}</button>
+      </form>
+      {% if debug %}
+      <button type="submit" class="botao" form="form-agendador" formaction="/gravacao/iniciar" formnovalidate name="modo" value="dryrun" data-desliga="flow.busy"{% if flow.busy %} disabled{% endif %}>{{ t("Simular gravação") }}</button>
+      {% endif %}
+      {% if planilha %}
+      <button type="submit" class="botao" form="form-agendador" formaction="/gravacao/iniciar" formnovalidate name="modo" value="dryrun_sheet" data-desliga="flow.busy"
+              data-confirma="{{ t('A simulação grava Processando, o job 99999 e Concluido de verdade na planilha. Use só em uma aba de teste.') }}" data-confirma-titulo="{{ t('Simular gravando na planilha') }}" data-confirma-ok="{{ t('Simular gravando na planilha') }}"{% if flow.busy %} disabled{% endif %}>{{ icone("planilha") }}{{ t("Simular gravando na planilha") }}</button>
+      {% endif %}
+      {% if acesso.is_local and janela %}
+      <a class="botao fantasma" href="/encerrar">{{ t("Encerrar") }}</a>
+      {% endif %}
+    </div>
+    {% if planilha %}
+    <label class="marcar"><input form="form-agendador" type="checkbox" name="ignorar_agendador" value="1">{{ t("Ignorar o agendador nesta simulação") }}</label>
+    {% endif %}
+    <form class="botoes linha-acoes" method="post" action="/gravacao/processar-logado">
+      {{ tokens() }}
+      <label class="marcar"><input type="checkbox" name="ativo" value="1" data-marcado="settings.processar_logado" data-envia-ao-mudar="#processar-logado-aplicar"{% if cfg.processar_logado %} checked{% endif %}>{{ t("Processar Logado") }}</label>
+      <button type="submit" class="botao pequeno so-sem-js" id="processar-logado-aplicar">{{ t("Aplicar") }}</button>
+    </form>
+    {% else %}
+    <p><span class="etiqueta atencao"><span class="ponto"></span>{{ t("Somente acompanhar") }}</span></p>
+    <p class="fraco">{{ t("Quem só acompanha não inicia nem para a gravação.") }}</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="area-agendador painel" aria-labelledby="agendador-titulo" {{ marca(app, "ativo:settings.scheduler_enabled") }}>
+  <header class="painel-topo">
+    <h2 id="agendador-titulo">{{ t("Agendador") }}</h2>
+    <span class="etiqueta bom" data-mostra="settings.scheduler_enabled"{% if not cfg.scheduler_enabled %} hidden{% endif %}><span class="ponto"></span>{{ t("Ligado") }}</span>
+    <span class="etiqueta" data-esconde="settings.scheduler_enabled"{% if cfg.scheduler_enabled %} hidden{% endif %}>{{ t("Desligado") }}</span>
+  </header>
+  <div class="painel-corpo">
+    {% if acesso.can_control %}
+    <form id="form-agendador" method="post" action="/gravacao/agendador">
+      {{ tokens() }}
+      <input type="hidden" name="confirmado" value="1" disabled data-confirmado>
+      {% if pend03 %}<input type="hidden" name="ciente_somente_leitura" value="1" disabled data-confirmado>{% endif %}
+      {% if planilha %}<input type="hidden" name="ciente_planilha" value="1" disabled data-confirmado>{% endif %}
+      <label class="marcar"><input type="checkbox" name="ativo" value="1" data-marcado="settings.scheduler_enabled" data-envia-ao-mudar="#agendador-alternar"{% if cfg.scheduler_enabled %} checked{% endif %}>{{ t("Agendador ativo") }}</label>
+      <div class="linha-campos">
+        {% for campo, rotulo, valor in (("inicio", t("De"), cfg.scheduler_start), ("fim", t("Até"), cfg.scheduler_end)) %}
+        <div class="campo">
+          <label class="rotulo" for="{{ campo }}">{{ rotulo }}</label>
+          <input class="entrada-texto mono" type="text" id="{{ campo }}" name="{{ campo }}" value="{{ valor }}" inputmode="numeric" maxlength="5" pattern="{{ horario }}" aria-describedby="{{ campo }}-erro" data-horario data-campo="settings.scheduler_{{ 'start' if campo == 'inicio' else 'end' }}">
+          <p class="dica erro" id="{{ campo }}-erro" hidden>{{ t("Use HH:MM, de 00:00 a 23:59.") }}</p>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="botoes linha-acoes">
+        <button type="submit" class="botao" name="acao" value="salvar">{{ t("Salvar horário") }}</button>
+        <button type="submit" id="agendador-alternar" name="acao" value="alternar" formnovalidate hidden></button>
+      </div>
+      <p class="dica so-sem-js">{{ t("A caixa vale quando você salva.") }}</p>
+    </form>
+    {% else %}
+    <dl class="pares">
+      <dt>{{ t("Agendador ativo") }}</dt>
+      <dd><span data-mostra="settings.scheduler_enabled"{% if not cfg.scheduler_enabled %} hidden{% endif %}>{{ t("Sim") }}</span><span data-esconde="settings.scheduler_enabled"{% if cfg.scheduler_enabled %} hidden{% endif %}>{{ t("Não") }}</span></dd>
+      <dt>{{ t("De") }}</dt><dd class="mono" data-texto="settings.scheduler_start">{{ cfg.scheduler_start }}</dd>
+      <dt>{{ t("Até") }}</dt><dd class="mono" data-texto="settings.scheduler_end">{{ cfg.scheduler_end }}</dd>
+      <dt>{{ t("Processar Logado") }}</dt>
+      <dd><span data-mostra="settings.processar_logado"{% if not cfg.processar_logado %} hidden{% endif %}>{{ t("Sim") }}</span><span data-esconde="settings.processar_logado"{% if cfg.processar_logado %} hidden{% endif %}>{{ t("Não") }}</span></dd>
+    </dl>
+    {% endif %}
+  </div>
+</section>

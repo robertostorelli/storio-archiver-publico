@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}{{ t("Encerrado") }}{% endblock %}
+{% block corpo %}
+<main id="conteudo" class="pagina-solta">
+  <div class="cartao-entrada">
+    <img class="erro-logo" src="/static/img/storio-logo-app.png" alt="Storio" width="529" height="150">
+    <h1>{{ t("O Storio-Archiver foi encerrado.") }}</h1>
+    <p class="lead">{{ t("Você já pode fechar esta janela.") }}</p>
+  </div>
+</main>
+{% endblock %}

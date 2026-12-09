@@ -1,0 +1,224 @@
+/* Estados desenhados: quem decide é o data-* escrito pelo servidor (macro marca) e pelo vivo.js;
+   aqui só se lê data-*. Fase do item, espera do agendador, parando, ocupado, somente leitura,
+   varrendo/incluindo, conexão caída (html[data-conexao]) e o modo da execução. Esmaecer nunca usa
+   opacity em texto: troca a cor por --text-dim e a borda fica tracejada. */
+
+/* ponto que pulsa nas etiquetas de estado vivo */
+.ponto.pulsa {
+  animation: ponto-pulsa 1.4s ease-in-out infinite;
+}
+
+@keyframes ponto-pulsa {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--accent-pulse);
+  }
+
+  50% {
+    box-shadow: 0 0 0 .25rem var(--accent-pulse-fim);
+  }
+}
+
+/* ---------------------------------------------------------------- item atual */
+.item-atual[data-fase="running"] {
+  border-color: var(--accent-line);
+}
+
+.item-frase {
+  color: var(--text-dim);
+}
+
+/* cartão de espera do agendador, por variante */
+.espera {
+  --espera-cor: var(--text-dim);
+  --espera-fundo: var(--surface-2);
+  --espera-linha: var(--border-strong);
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .75rem;
+  align-items: start;
+  margin-block: .75rem;
+  padding: .75rem 1rem;
+  border: var(--line) solid var(--espera-linha);
+  border-radius: var(--radius-md);
+  background: var(--espera-fundo);
+}
+
+.espera[hidden] {
+  display: none;
+}
+
+.espera-icone {
+  color: var(--espera-cor);
+}
+
+.espera-icone .icone:nth-child(2),
+.item-atual[data-espera="retry"] .espera-icone .icone:nth-child(1) {
+  display: none;
+}
+
+.item-atual[data-espera="retry"] .espera-icone .icone:nth-child(2) {
+  display: block;
+}
+
+.espera-texto {
+  display: grid;
+  gap: .125rem;
+}
+
+.espera-texto strong {
+  color: var(--espera-cor);
+}
+
+.item-atual:is([data-espera="paused"], [data-espera="retry"]) .espera {
+  --espera-cor: var(--warn);
+  --espera-fundo: var(--warn-soft);
+  --espera-linha: var(--warn-line);
+}
+
+.item-atual[data-espera="idle"] .espera {
+  --espera-cor: var(--accent);
+  --espera-fundo: var(--accent-soft);
+  --espera-linha: var(--accent-line);
+}
+
+/* sobre fundo suave, o texto secundário é --text-dim (o --text-faint não passa de 4,5:1 ali) */
+.espera-texto .fraco {
+  color: var(--text-dim);
+}
+
+/* parando: faixa amarela dentro do bloco */
+.faixa-parando {
+  margin-block-start: .75rem;
+}
+
+/* modo da execução: vermelho no real, teal nas simulações */
+.etiqueta.modo {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.etiqueta.modo[data-modo="live"] {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
+/* números: o rótulo pulsa gravando; com erro, o progresso geral ganha a versão de erro */
+.area-numeros[data-fase="running"] .numero-rotulo::before {
+  animation: ponto-pulsa 1.4s ease-in-out infinite;
+}
+
+.area-numeros[data-fase="idle"][data-resultado="erro"] .numero-geral {
+  border-color: var(--danger-line);
+  background: linear-gradient(180deg, var(--danger-soft), var(--surface) 70%);
+}
+
+.area-numeros[data-fase="idle"][data-resultado="erro"] .numero-geral .numero-valor {
+  color: var(--danger);
+}
+
+.area-numeros[data-fase="idle"][data-resultado="erro"] .numero-geral .numero-rotulo {
+  color: var(--text-dim);
+}
+
+/* ações com a planilha em somente leitura: borda vermelha e a nota com o cadeado */
+.acoes-gravacao[data-somente-leitura="true"] {
+  border-color: var(--danger-line);
+}
+
+.nota-somente-leitura {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  margin-block-end: .75rem;
+  color: var(--danger);
+}
+
+.nota-somente-leitura[hidden] {
+  display: none;
+}
+
+/* ------------------------------------------------------- varredura ocupada */
+.pagina-varredura:is([data-fase="scanning"], [data-incluindo="true"]) .area-tabela .tabela-varredura tbody td {
+  border-block-end-style: dashed;
+  color: var(--text-dim);
+}
+
+.pagina-varredura:is([data-fase="scanning"], [data-incluindo="true"]) .area-tabela {
+  border-style: dashed;
+}
+
+.pagina-varredura[data-fase="scanning"] .area-progresso .uso-barra {
+  animation: barra-respira 1.6s ease-in-out infinite;
+}
+
+.pagina-varredura[data-fase="error"] .area-progresso .uso-barra::-webkit-progress-value {
+  background: var(--danger);
+}
+
+.pagina-varredura[data-fase="error"] .area-progresso .uso-barra::-moz-progress-bar {
+  background: var(--danger);
+}
+
+@keyframes barra-respira {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--accent-pulse-fim);
+  }
+
+  50% {
+    box-shadow: 0 0 0 .25rem var(--accent-pulse);
+  }
+}
+
+/* -------------------------------------------- conexão caída (html[data-conexao]) */
+#faixa-desconectado,
+#faixa-desconectado .faixa-longa,
+#faixa-desconectado .botoes {
+  display: none;
+}
+
+html:is([data-conexao="reconectando"], [data-conexao="sem-resposta"]) #faixa-desconectado {
+  display: grid;
+}
+
+html[data-conexao="sem-resposta"] #faixa-desconectado .faixa-curta {
+  display: none;
+}
+
+html[data-conexao="sem-resposta"] #faixa-desconectado :is(.faixa-longa, .botoes) {
+  display: block;
+}
+
+html:is([data-conexao="reconectando"], [data-conexao="sem-resposta"]) .etiqueta-desatualizado {
+  display: inline-flex;
+}
+
+html:is([data-conexao="reconectando"], [data-conexao="sem-resposta"]) .bento > :is(.painel, .numeros, .resultado) {
+  border-style: dashed;
+}
+
+html:is([data-conexao="reconectando"], [data-conexao="sem-resposta"]) .bento :is([data-texto], [data-monitor], .numero-valor, .anel-valor) {
+  color: var(--text-dim);
+}
+
+/* monitor: com job ativo, a borda teal e a etiqueta */
+.monitor-status .job-ativo {
+  display: none;
+}
+
+.pagina-monitor:not([data-job=""]) .monitor-status {
+  border-color: var(--accent-line);
+}
+
+.pagina-monitor:not([data-job=""]) .monitor-status .job-ativo {
+  display: inline-flex;
+}
+
+/* configurações sem config.ini: a importação em destaque */
+.area-aparelho.sem-config .importar {
+  border-color: var(--warn-line);
+}

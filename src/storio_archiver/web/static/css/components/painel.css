@@ -1,0 +1,117 @@
+/* Painel: cabeçalho com título e ações, corpo e rodapé. Também a lista de pares "rótulo: valor". */
+.painel {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.painel-topo {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .375rem .75rem;
+  min-block-size: 3.25rem;
+  padding: .625rem var(--pad-panel);
+  border-block-end: var(--line) solid var(--border);
+}
+
+.painel-topo h2,
+.painel-topo h3 {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.painel-topo .acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .375rem;
+}
+
+.painel-nota {
+  color: var(--text-faint);
+  font-size: var(--fs-min);
+}
+
+.painel-corpo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: 1.125rem var(--pad-panel);
+}
+
+.painel-rodape {
+  flex: none;
+  padding: .75rem var(--pad-panel);
+  border-block-start: var(--line) solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font-size: var(--fs-min);
+}
+
+.painel.perigo {
+  border-color: var(--danger-line);
+}
+
+.painel.perigo .painel-topo h2,
+.painel.perigo .painel-topo h3 {
+  color: var(--danger);
+}
+
+/* pares "rótulo: valor"; o contêiner é o corpo do painel */
+.pares-caixa {
+  container: pares / inline-size;
+}
+
+.pares {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .125rem;
+}
+
+.pares dt {
+  color: var(--text-faint);
+  font-size: var(--fs-min);
+}
+
+.pares dd {
+  min-inline-size: 0;
+  margin-block-end: .625rem;
+  overflow-wrap: anywhere;
+}
+
+.pares dd:last-child {
+  margin-block-end: 0;
+}
+
+@container pares (min-width: 24rem) {
+  .pares {
+    grid-template-columns: minmax(9rem, max-content) minmax(0, 1fr);
+    gap: .625rem 1.375rem;
+    align-items: baseline;
+  }
+
+  .pares dd {
+    margin-block-end: 0;
+  }
+}
+
+/* altura baixa: o painel alto rola por dentro e a página rola inteira (nunca corta botão). Só o
+   painel com algo que recebe foco rola por dentro: uma caixa com rolagem e nada focável não é
+   alcançável pelo teclado (axe scrollable-region-focusable); essa cresce e a página rola */
+@media (max-height: 43.75em) {
+  .painel-corpo:has(:is(a[href], button, input, select, textarea, summary, [tabindex="0"])) {
+    max-block-size: 60vh;
+    max-block-size: 60dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

@@ -1,0 +1,392 @@
+# EXEMPLO DE USO RÁPIDO (Cópia de pasta para Fita LTO)
+# ==============================================================================
+set client localhost
+set plan 10002
+set src {/Volumes/volume_ocf/00_NOVOS_NEGOCIOS/260227_MAKING_OFF_CONVIDADO}
+set sel [ArchiveSelection create $client $plan]
+ArchiveSelection $sel level full
+ArchiveSelection $sel addentry $src
+ArchiveSelection $sel entries
+ArchiveSelection $sel describe {CLI - 260227_MAKING_OFF_CONVIDADO}
+set job [ArchiveSelection $sel submit 1]
+Job $job status
+Job $job report
+
+# ==============================================================================
+# GUIA DE REFERÊNCIA DE COMANDOS - ARCHIWARE P5 ARCHIVE (CLI)
+# ==============================================================================
+# Este guia contém a sintaxe e a descrição dos comandos do Archiware P5
+# voltados para o módulo de Arquivamento (P5 Archive), extraídos do manual da CLI.
+#
+# ------------------------------------------------------------------------------
+# 1. SINTAXE GERAL E ESPECIFICAÇÕES PARA WINDOWS & SSH (MÁQUINA DE ESTADO ROOT)
+# ------------------------------------------------------------------------------
+# No Windows, os comandos do nsdchat funcionam da mesma forma que no Unix, mas 
+# existem algumas considerações cruciais sobre caminhos e argumentos:
+#
+# * Caminhos (Paths):
+#   Todos os caminhos no P5 devem começar com barra "/" e usar barra comum como 
+#   delimitador. 
+#   Exemplo: Use "/C/minha/pasta" em vez de "C:\minha\pasta".
+#   Caminhos relativos são resolvidos a partir do diretório home do P5:
+#   "./minha_pasta" resolve para "/C/Program Files/ARCHIWARE/Data_Lifecycle_Management_Suite/minha_pasta".
+#
+# * Argumentos com espaços:
+#   Devem ser agrupados em chaves {} ou aspas duplas, especialmente no CMD do Windows.
+#   Exemplo: "{/C/MEUS DADOS/minha pasta}" ou "\"{/C/MEUS DADOS/minha pasta}\""
+#
+# * Conexão via TCP / SSH:
+#   O nsdchat remoto é acionado diretamente via SSH.
+#   O programa gerencia uma Máquina de Estados SSH (SSHState: CONNECTED_ROOT vs CONNECTED_USER).
+#   O binário nsdchat conecta diretamente ao daemon local do P5 via socket/IPC e não requer
+#   privilégios de superusuário. O uso de 'sudo -S' foi completamente suprimido para proteger
+#   a integridade do canal stdin, evitando que o prompt PAM de senha consuma os comandos Tcl.
+#   O canal stdin transmite os comandos seguidos por 'exit' com encerramento natural pelo processo,
+#   sem emissão prematura de EOF (shutdown_write), prevenindo que o nsdchat finalize sem processar a entrada.
+#   A Varredura (FolderScanner) e a Gravação Real (LTOWriter) são módulos 100% isolados arquiteturalmente,
+#   cada qual liberando suas conexões e recursos em blocos finally (writer.close()).
+#
+# * Filtro de Status da Planilha (processar_Logado e AutoLogagem):
+#   A opção 'processar_Logado' (checkbox na GUI ou 'processar_Logado = true/false' no config.ini)
+#   define se linhas com status 'Logado' na planilha também serão processadas juntamente com 'Processar'.
+#   A partir da v2.0, itens com status 'AutoLogagem' adicionados via comparador também são acolhidos
+#   automaticamente pelo fluxo de arquivamento.
+#
+# * Varredura e Consulta de Catálogo (Módulo AutoLogagem via CLI.PDF - Execução Contínua Direta v2.1.6):
+#   Para verificar se um diretório/arquivo já se encontra arquivado no catálogo do P5 com máxima performance (<1s),
+#   o sistema utiliza consulta direta contínua em passada única (sem divisão em lotes), via 1 única sessão SSH:
+#     1) Passada Única Direta: Todas as pastas do escaneamento são enviadas juntas em um único comando Tcl streaming.
+#     2) Fast-Path Direto: O cliente é 'localhost' e o banco é 'Default Archive'.
+#        O sistema consulta imediatamente o handle com esses parâmetros exatos no caminho original:
+#        ArchiveEntry handle localhost $orig_p "Default Archive"
+#        Para 99% dos projetos arquivados, a resposta é imediata (<0.001s), sem combinações redundantes.
+#     3) Fallback Ágil: Apenas se o fast-path não encontrar o nó, testa 2 variações pontuais (barra final e
+#        banco 'Default-Archive'), interrompendo a busca imediatamente caso o item não esteja no catálogo.
+#     4) Cálculo de tamanho de pastas no storage SMB local paralelizado via ThreadPoolExecutor (8 threads).
+#     3) set vol [ArchiveEntry $h volume]  -> retorna os IDs das fitas LTO
+#     4) set btime [ArchiveEntry $h btime] -> retorna timestamp da gravação
+#     5) set sz [ArchiveEntry $h size]     -> tamanho direto (se arquivo ou nó com tamanho)
+#     6) Se sz == 0 e job_id estiver disponível na planilha:
+#        set j_kb [Job $clean_jid totalkbytes] -> lê kbytes salvos pelo Job (convertido para bytes * 1024 instantaneamente)
+#     7) Para pastas sem Job ID, o sistema prioriza a consulta instantânea do handle, volume e data (0.001s),
+#        evitando chamadas pesadas a [RestoreSelection size] que varrem recursivamente milhões de arquivos no banco
+#        e causam bloqueios na sessão SSH. Caso o tamanho em bytes não conste no nó, é utilizado o valor da planilha ou disk stats.
+#     8) Toda a resposta dos itens é emitida de forma híbrida e tolerante a falhas (via proc return e puts capturado),
+#        garantindo entrega completa mesmo em ambientes SSH ou pipes onde canais stdout padrão não são inicializados.
+#     9) Limpeza de formatação de fitas/jobs para prevenir duplicações de parênteses como '((Manual) 11267)'.
+# * Padronização de Tamanhos em Bytes (Archive vs Origem):
+#   O comando [RestoreSelection size] e o Job [totalkbytes] retornam os bytes reais arquivados no P5.
+#   A aplicação padronizou tanto a leitura do P5 quanto a contagem de disco local em BYTES (B)
+#   formatados com separadores de milhar, consultando os dados reais gravados diretamente no índice
+#   do P5 e evitando expressamente sintetizar números de bytes baseados em GBs arredondados da planilha.
+#   Caso o P5 esteja inacessível ou o tamanho não seja obtido, exibe indicação explícita (-- P5 Offline ou fallback de planilha).
+#
+# * Parâmetro debug no config.ini:
+#   Configurado em [General] (debug = false/true). Controla a exibição dos botões avançados
+#   de monitor de comandos Tcl em tempo real, simulação Dry Run e botões técnicos.
+#
+# * Agendador Operacional (Scheduler 24/7) e Integridade de Jobs no P5:
+#   O programa conta com um agendador (seção [Scheduler] no config.ini, por padrão das 21:00 às 06:00).
+#   Em modo contínuo de múltiplos dias, sessões com o P5 via nsdchat são abertas no início de cada
+#   ciclo e encerradas limpamante (via writer.close()) durante intervalos de espera ou ao término da
+#   fila, evitando o acúmulo de sessões obsoletas ou desconexões por timeout de socket.
+#   Por razões de segurança mecânica e consistência do banco do Archiware P5, quando o horário limite do
+#   agendador é atingido no meio de um arquivamento em curso, o Job atual no P5 NÃO é interrompido via
+#   cancelamento de comando. O sistema aguarda o término integral e monitoramento de conclusão do Job
+#   na fita antes de entrar em modo de espera, evitando corrupção ou mídia presa ("locked").
+#
+# * Tolerância a Filas e Alocação de Stream LTO:
+#   Ao submeter um job com 'ArchiveSelection submit 1', o Archiware P5 pode demorar alguns instantes
+#   para montar a fita magnética ou alocar o stream exclusivo do drive (ex: "Cannot obtain stream to mount pool").
+#   Durante essa fase, o comando 'Job <id> status' pode retornar 'waiting', 'pending', 'scheduled' ou temporariamente
+#   'unknown'. O monitoramento implementa tolerância de 180s com retries a cada 5s, aguardando a fita montar
+#   antes de avaliar conclusão, prevenindo que jobs válidos sejam descartados prematuramente.
+#
+# ------------------------------------------------------------------------------
+# 2. COMANDOS GERAIS DO SERVIDOR (srvinfo / geterror)
+# ------------------------------------------------------------------------------
+# * geterror
+#   Retorna a mensagem de erro associada ao último comando executado que falhou.
+#   Sintaxe: geterror
+#
+# * srvinfo
+#   Retorna informações sobre o servidor P5 conectado.
+#   Sintaxes:
+#     srvinfo lexxvers  -> Versão detalhada do P5.
+#     srvinfo version   -> Versão reduzida do P5 (formato X.Y).
+#     srvinfo platform  -> Plataforma (linux, windows, macosx, etc.).
+#     srvinfo address   -> Endereço IP do host P5.
+#     srvinfo home      -> Caminho do diretório de instalação do P5.
+#     srvinfo hostid    -> ID do host P5.
+#     srvinfo hostname  -> Nome do host P5.
+#     srvinfo port      -> Porta TCP do servidor P5.
+#     srvinfo uptime    -> Tempo ativo do P5 em segundos.
+#
+# ------------------------------------------------------------------------------
+# 3. GERENCIAMENTO DE PLANOS DE ARQUIVO (ArchivePlan)
+# ------------------------------------------------------------------------------
+# * ArchivePlan names
+#   Retorna a lista de nomes/IDs de todos os planos de arquivamento configurados.
+#
+# * ArchivePlan <plano> describe
+#   Retorna a descrição textual do plano de arquivamento.
+#
+# * ArchivePlan <plano> enabled
+#   Retorna "1" se o plano estiver habilitado ou "0" caso contrário.
+#
+# * ArchivePlan <plano> disabled
+#   Verifica se o plano está desabilitado (retorna "1" ou "0").
+#
+# * ArchivePlan <plano> incrlevel
+#   Consulta se o nível do plano é incremental (retorna "1" ou "0" se for completo).
+#
+# * ArchivePlan <plano> autostart
+#   Retorna se o plano está configurado para início automático ("1" ou "0").
+#
+# * ArchivePlan create <descrição>
+#   Cria um novo plano de arquivamento com a descrição fornecida.
+#
+# * ArchivePlan <plano> cancel
+#   Cancela a execução de um plano que está rodando no momento.
+#
+# * ArchivePlan <plano> database [<valor>]
+#   Obtém ou define o nome do banco de dados de índice associado ao plano.
+#
+# * ArchivePlan <plano> pool [<valor>]
+#   Obtém ou define o pool de mídias associado ao plano.
+#
+# * ArchivePlan <plano> deletefiles [<valor>]
+#   Obtém ou define se os arquivos serão apagados da origem após o arquivamento de sucesso ("true", "yes", "1" para ativar).
+#
+# * ArchivePlan <plano> deleteall [<valor>]
+#   Define se tanto arquivos quanto a estrutura de pastas vazias serão apagados na origem após o arquivamento.
+#
+# * ArchivePlan <plano> disable / enable
+#   Desabilita ou habilita o plano de arquivamento.
+#
+# * ArchivePlan <plano> run [-delete 1]
+#   Executa o plano de arquivamento imediatamente (com opção de deletar a origem).
+#
+# * ArchivePlan <plano> stop
+#   Remove o plano do agendador (scheduler).
+#
+# * ArchivePlan <plano> submit [<now>] / start [<now>]
+#   Submete o plano para execução (opcionalmente com "now" ou 0 para rodar imediatamente).
+#
+# * ArchivePlan <plano> verify <client> <job>
+#   Reexecuta tarefas pós-arquivamento (verificação, geração de previews, deleção) no cliente para um Job ID específico.
+#
+# ------------------------------------------------------------------------------
+# 4. SELEÇÃO DE ARQUIVO (ArchiveSelection)
+# ------------------------------------------------------------------------------
+# Objeto temporário usado para preparar arquivos e pastas a serem arquivados.
+#
+# * ArchiveSelection create <client> <plan> [<indexroot>]
+#   Cria uma nova seleção temporária para o cliente e plano especificados. Retorna o ID da seleção (ex: ArchiveSelection.0).
+#
+# * ArchiveSelection <sel> addentry <path> [<key> <value> ...]
+#   Adiciona um arquivo ou pasta (caminho absoluto) à seleção. Permite associar metadados opcionais como pares de chave/valor. 
+#   Se for pasta, adiciona-a recursivamente.
+#
+# * ArchiveSelection <sel> addentryabs <path> [<key> <value> ...]
+#   Adiciona o arquivo ou pasta mantendo o caminho de forma literal (1:1) no índice, ignorando definições de indexroot.
+#
+# * ArchiveSelection <sel> adddirectory <path> [<key> <value> ...]
+#   Adiciona apenas o nó da pasta à seleção (sem adicionar o conteúdo recursivamente).
+#
+# * ArchiveSelection <sel> addfile <path> [<key> <value> ...]
+#   Adiciona um arquivo específico à seleção.
+#
+# * ArchiveSelection <sel> adddirectoryabs <path> / addfileabs <path>
+#   Adiciona pasta/arquivo de forma literal 1:1, ignorando mapeamentos de indexroot.
+#
+# * ArchiveSelection <sel> addfrom <input_file> <output_file>
+#   Carrega entradas de um arquivo externo <input_file> (um caminho por linha, separado por TAB das chaves/valores de metadados). 
+#   Gera um <output_file> com os caminhos e seus respectivos ArchiveEntry handles.
+#
+# * ArchiveSelection <sel> level [full | increment]
+#   Obtém ou define o nível do arquivamento ("full" para completo, "increment" para incremental).
+#
+# * ArchiveSelection <sel> describe [titulo]
+#   Define a descrição/título que aparecerá para este Job no monitor de atividades.
+#
+# * ArchiveSelection <sel> entries
+#   Retorna a quantidade de arquivos/pastas contidos no objeto de seleção.
+#
+# * ArchiveSelection <sel> destroy
+#   Destrói explicitamente o objeto de seleção liberando recursos.
+#
+# * ArchiveSelection <sel> submit [<now>]
+#   Submete a seleção para gravação (cria o Job e retorna o Job ID). Opcionalmente especifica início imediato ("1", "yes", "true", "now"). 
+#   Este comando destrói a seleção automaticamente ao final da execução.
+#
+# * ArchiveSelection <sel> onjobactivation <comando>
+#   Registra um comando do SO para rodar imediatamente antes do início do job.
+#
+# * ArchiveSelection <sel> onjobcompletion <comando>
+#   Registra um comando do SO para rodar imediatamente após a conclusão do job.
+#
+# * ArchiveSelection <sel> onfiledeletion <comando>
+#   Registra um comando do SO para rodar logo após a remoção dos arquivos de origem.
+#
+# ------------------------------------------------------------------------------
+# 5. ENTRADAS DE ARQUIVO INDIVIDUAIS (ArchiveEntry)
+# ------------------------------------------------------------------------------
+# Representa um arquivo individual já indexado ou em preparação.
+#
+# * ArchiveEntry handle <client> <path> [<database>]
+#   Retorna o identificador único (handle) de um arquivo arquivado.
+#
+# * ArchiveEntry <handle> status
+#   Retorna o status do arquivo no índice: "indexed" (já arquivado/indexado) ou "unknown" (não encontrado/em fila).
+#
+# * ArchiveEntry <handle> size
+#   Retorna o tamanho em bytes do arquivo (pode retornar uma lista se houver múltiplas instâncias).
+#
+# * ArchiveEntry <handle> mtime / btime
+#   Retorna a data de modificação (mtime) ou de arquivamento (btime) em formato Posix (segundos desde 01/01/1970).
+#
+# * ArchiveEntry <handle> volume
+#   Retorna o ID do volume (ou lista de volumes) onde o arquivo está gravado.
+#
+# * ArchiveEntry <handle> meta [<key>] / getmeta [<key>]
+#   Retorna os valores dos metadados customizados do arquivo (ou lista de chaves/valores se omitido).
+#
+# * ArchiveEntry <handle> setmeta <key> <value> [<key> <value> ...]
+#   Define um ou mais metadados para a entrada de arquivo.
+#
+# * ArchiveEntry <handle> mask
+#   Remove o registro do arquivo do banco de dados do índice de arquivamento.
+#
+# * ArchiveEntry <handle> clippath [newpath]
+#   Obtém ou define o caminho do arquivo de preview/clip associado no servidor.
+#
+# * ArchiveEntry <handle> clipurl <host> <port>
+#   Retorna a URL do clipe de preview hospedado no servidor P5.
+#
+# ------------------------------------------------------------------------------
+# 6. BANCO DE DADOS DE ÍNDICE (ArchiveIndex)
+# ------------------------------------------------------------------------------
+# Comandos para interagir diretamente com os índices de arquivamento do P5.
+#
+# * ArchiveIndex names
+#   Lista os nomes de todos os índices de arquivamento configurados.
+#
+# * ArchiveIndex create <nome> <descrição>
+#   Cria um novo índice com o nome e descrição fornecidos. O nome não deve conter espaços ou pontuações especiais.
+#
+# * ArchiveIndex <nome> backup <filename>
+#   Salva um backup do banco de dados do índice no arquivo especificado.
+#
+# * ArchiveIndex <nome> restore <filename>
+#   Restaura o banco de dados do índice a partir do arquivo fornecido.
+#
+# * ArchiveIndex <nome> addkey <key> <type> [<attr> <value> ...]
+#   Cria uma chave de metadados personalizada no índice. <type> deve ser "C" (caractere/texto) ou "N" (numérico).
+#
+# * ArchiveIndex <nome> delkey <key>
+#   Exclui uma chave de metadados customizada do índice.
+#
+# * ArchiveIndex <nome> keys
+#   Retorna a lista de chaves de metadados customizadas criadas no índice.
+#
+# * ArchiveIndex <nome> keyget <key> [<attr>]
+#   Consulta os atributos da chave de metadados (como o tipo).
+#
+# * ArchiveIndex <nome> keyhas <key> <attr>
+#   Verifica se a chave de metadados possui determinado atributo ("1" ou "0").
+#
+# * ArchiveIndex <nome> keyset <key> <attr> <valor>
+#   Define o valor de um atributo específico da chave de metadados.
+#
+# * ArchiveIndex <nome> inventory <output_file> [<options>]
+#   Exporta a lista completa de arquivos indexados para um arquivo texto delimitado por TAB.
+#   Opcionalmente especifica atributos a exportar: ppath, volumes, size, handle, btime, mtime, Ino, checksum.
+#
+# ------------------------------------------------------------------------------
+# 7. SELEÇÃO DE RESTAURAÇÃO (RestoreSelection)
+# ------------------------------------------------------------------------------
+# Objeto temporário para selecionar e restaurar arquivos a partir da fita LTO.
+#
+# * RestoreSelection create <client> [<relocate>]
+#   Cria uma seleção de restauração para o cliente de destino. Se <relocate> for informado (caminho absoluto existente), 
+#   os arquivos serão restaurados nessa pasta em vez do local original.
+#
+# * RestoreSelection <res> addentry <archiveentry> [<path>]
+#   Adiciona um arquivo (especificado por seu handle) à lista de restauração. Opcionalmente altera o caminho final do arquivo.
+#
+# * RestoreSelection <res> addfrom <input_file>
+#   Carrega os arquivos a restaurar a partir de uma lista externa (formato: handle[TAB]caminho_relocado).
+#
+# * RestoreSelection <res> addfromvolume <volume>
+#   Adiciona todos os arquivos que estão salvos em um volume específico para restauração.
+#
+# * RestoreSelection <res> findentry <plan> {<expressão>}
+#   Busca no índice do plano especificado por arquivos que satisfaçam a expressão de pesquisa e os adiciona à seleção.
+#   Exemplos de expressão:
+#     {name == foto.jpg}
+#     {author *= joao && state == finalizado}
+#     No Windows, adicione aspas extras: “{name == foto.jpg}”
+#
+# * RestoreSelection <res> entries
+#   Retorna o número de entradas selecionadas para restauração.
+#
+# * RestoreSelection <res> size
+#   Retorna o tamanho total em bytes somado de todos os arquivos a serem restaurados.
+#
+# * RestoreSelection <res> volumes
+#   Retorna a lista de IDs de volumes (fitas) necessários para realizar a restauração completa.
+#
+# * RestoreSelection <res> submit [<when>]
+#   Submete o Job de restauração. Se <when> (segundos Posix) for omitido, inicia imediatamente.
+#
+# * RestoreSelection <res> destroy
+#   Exclui o objeto temporário de restauração.
+#
+# ------------------------------------------------------------------------------
+# 8. EXTRAÇÃO DE METADADOS EM LOTE (BUFALOS ARCHIVER v2.0)
+# ------------------------------------------------------------------------------
+# Comandos Tcl combinados pelo módulo FolderScanner para alimentar as colunas
+# "Data Archive", "Tam. Archive" e "Fita / Job":
+#
+# 1. Obtenção do Handle:
+#    set h [ArchiveEntry handle $client $path $database]
+#
+# 2. Status e Fitas LTO:
+#    set st [ArchiveEntry $h status]    -> "indexed"
+#    set vol [ArchiveEntry $h volume]   -> volume ID ou lista (ex: "BUF001L8")
+#
+# 3. Data de Gravação (Timestamp Posix):
+#    set btime [ArchiveEntry $h btime]  -> segundos Posix (ex: 1758500000)
+#    Em Python: datetime.fromtimestamp(int(btime)).strftime('%d/%m/%Y')
+#
+# 4. Tamanho em Disco Arquivado (Bytes):
+#    set sz [ArchiveEntry $h size]      -> bytes gravados
+#    Em Python: round(sz / (1024**3), 2) GB
+#
+# 5. Fallback para Filhos (quando o nó diretório não expõe tamanho/fita direto):
+#    set children [ArchiveEntry $h children]
+#    foreach ch $children { ... ArchiveEntry $ch volume ... ArchiveEntry $ch size ... }
+#
+# ------------------------------------------------------------------------------
+# 9. TELEMETRIA E MONITORAMENTO DE JOBS EM TEMPO REAL (v2.1.9)
+# ------------------------------------------------------------------------------
+# Comandos Tcl utilizados para extração contínua de status, progresso e taxa:
+#
+# * set st [Job <jobid> status]
+#   Retorna o status operacional do job ("running", "completed", "canceled", etc.).
+#
+# * set kb [Job <jobid> totalkbytes]
+#   Retorna o total cumulativo de kilobytes gravados até o momento.
+#
+# * set rep [Job <jobid> report]
+#   Retorna o relatório resumido formatado pelo P5 com total de arquivos, gigabytes
+#   e velocidade instantânea de transferência (ex: "Total: 57 files/folders 151.34 GB | 198.38 MB/sec"
+#   ou "Total: 32 files/folders 18.21 GB @ 284.00 MB/sec").
+#
+# * format "P5_MON|%s|%s|%s|%s" $st $kb $fl [string map {"\n" " "} $rep]
+#   Avaliado diretamente pelo REPL do nsdchat sem uso de 'puts stdout' (evitando erro
+#   'can not find channel named "stdout"' em conexões SSH não-interativas).
+#
+# * set comp [Job <jobid> completion]
+#   Retorna o código final de conclusão do job ("success", "warning", "failure", "exception").

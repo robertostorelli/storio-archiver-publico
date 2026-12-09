@@ -1,0 +1,57 @@
+/* Acessibilidade: alto contraste do sistema, contraste maior, linha da tabela com foco e #anuncio.
+   Nenhuma cor escrita aqui: só var() de token e, dentro de forced-colors, as cores do sistema. */
+
+/* Linha da tabela da varredura com o foco do teclado (teclado.js marca a linha). */
+.linha-foco > td,
+.linha-foco > th {
+  outline: .125rem solid var(--accent);
+  outline-offset: -.125rem;
+}
+
+/* A região #anuncio só fala com o leitor de tela; nunca ocupa espaço na grade. */
+#anuncio {
+  position: absolute;
+  inline-size: .0625rem;
+  block-size: .0625rem;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Contraste maior pedido pelo sistema: tons apagados viram os secundários e as linhas ficam cheias. */
+@media (prefers-contrast: more) {
+  :root {
+    --text-faint: var(--text-dim);
+    --border: var(--border-strong);
+    --accent-line: var(--accent);
+    --good-line: var(--good);
+    --warn-line: var(--warn);
+    --danger-line: var(--danger);
+    --side-line: var(--border-strong);
+  }
+}
+
+/* Alto contraste do Windows: contorno de foco e bordas nas cores do sistema. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: .125rem solid Highlight;
+    outline-offset: .125rem;
+  }
+
+  .painel,
+  .botao,
+  .etiqueta,
+  .aviso,
+  .numero,
+  .linha-foco > td {
+    border-color: CanvasText;
+  }
+
+  .linha-foco > td {
+    outline-color: Highlight;
+  }
+
+  .anel-icone .icone {
+    forced-color-adjust: none;
+  }
+}

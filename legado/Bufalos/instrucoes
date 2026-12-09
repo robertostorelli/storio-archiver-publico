@@ -1,0 +1,170 @@
+# Especificação do Programa: Bufalos LTO Archiver (Estado Atual)
+
+Este documento descreve o estado de funcionamento, regras de negócio e estrutura técnica do programa para fins de controle e evolução contínua.
+
+---
+
+## 1. Funcionamento Geral e Arquitetura
+
+O programa é escrito em **Python 3.10** e orquestra a cópia e monitoramento de pastas locais para fitas LTO através de comandos Tcl no Archiware P5. O controle de quais diretórios devem ser processados é feito através de uma planilha no Google Sheets.
+
+O programa possui duas interfaces de execução:
+1. **Interface Gráfica (GUI)**: Criada em Tkinter com tema escuro (Catppuccin style), permitindo iniciar simulações (Dry Run) ou execuções reais (LIVE), visualizando a velocidade, ETA e logs passo a passo. Possui geometria padronizada e centralizada para telas Full HD (1320x820), acomodando todas as 9 colunas da tabela e a barra inteira de botões sem cortes ou necessidade de expansão manual.
+2. **Interface de Linha de Comando (CLI)**: Utilizada para automações, suportando flags como `--dryrun`, `--dryrun-sheet` e `--live`.
+
+---
+
+## 2. Máquina de Estados e Verificação ROOT
+
+O módulo `LTOWriter` gerencia duas máquinas de estados cruciais para o funcionamento estável do sistema:
+
+### 2.1 Máquina de Estados SSH (`SSHState`)
+- **`DISCONNECTED`**: Estado inicial, sem sessão SSH aberta.
+- **`CONNECTING`**: Conexão SSH em andamento com o servidor remoto.
+- **`CONNECTED_USER`**: Conectado como usuário comum (não-root). O binário `nsdchat` é executado diretamente pelo usuário comum (padrão em servidores Archiware P5, pois o utilitário conecta diretamente ao daemon via socket local). Qualquer prefixo `sudo` é automaticamente desativado para garantir a integridade total do canal `stdin`, eliminando prompts `[sudo] senha para ...`, lentidão de PAM e conflito no buffer de comandos Tcl.
+- **`CONNECTED_ROOT`**: Conectado diretamente como usuário `root` ou verificado com UID `0` (`id -u`). Neste estado, a execução também ocorre diretamente sem qualquer elevação redundante.
+
+### 2.2 Máquina de Estados do Job (`LTOJobState`)
+- **`IDLE`** -> **`CHECKING_CONNECTION`** -> **`CHECKING_SPACE`** -> **`SUBMITTING`** -> **`MONITORING`** -> **`COMPLETED`** / **`ERROR`**.
+- **Validação de Pool / Espaço (`CHECKING_SPACE`)**: O sistema inspeciona o plano configurado e os pools disponíveis no Archiware P5. Em servidores com alocação dinâmica de fitas LTO ou onde o pool não é atrelado estaticamente ao plano, o sistema realiza delegação inteligente para a gerência de mídia nativa do P5, garantindo que o arquivamento prossiga normalmente sem falsos erros de validação prévia.
+
+---
+
+## 3. Sistema de Logs Unificado (`ingest.log`)
+
+Todos os eventos relevantes do sistema são centralizados pelo módulo `logger.py` (`IngestLogger`), que formata e grava todas as saídas no arquivo `ingest.log` no diretório raiz do programa.
+
+### Formato Obrigatório do Log:
+```text
+dd-mm-aaaa - hh-mm-ss -> [NÍVEL] Mensagem Simples para Usuário | [DEV: Detalhes Técnicos e Parâmetros Internos]
+```
+
+- **Data**: Formato `DD-MM-YYYY` (ex: `23-07-2026`).
+- **Hora**: Formato `HH-MM-SS` (ex: `14-30-00`).
+- **Parte Simples**: Descrição amigável para o usuário/operador da aplicação.
+- **Parte Complexa (`[DEV: ...]`)**: Detalhes técnicos, argumentos de comandos, exceções, IDs e variáveis de desenvolvimento.
+
+---
+
+## 4. Regras da Planilha (Google Sheets)
+
+A planilha é identificada pelo ID configurado na seção `[GoogleSheets]` do `config.ini` e pela aba correspondente (parâmetro `Page`).
+- **Coluna A (Index 0)**: Caminho da pasta de origem a ser processada localmente.
+- **Coluna B (Index 1)**: Status da gravação.
+- **Coluna C (Index 2)**: ID do Job de gravação (cabeçalho `"Job ID"`). O programa preenche esta coluna automaticamente assim que o job é submetido no Archiware P5.
+
+### Transições e Filtragem de Status:
+- **`Processar`**: O programa busca por padrão todas as linhas que contêm este status (case-insensitive) para processar uma a uma.
+- **`AutoLogagem`**: Linhas cadastradas através do módulo de varredura/comparação também são acolhidas pelo fluxo automático de gravação.
+- **`Logado`**: Quando o checkbox `Processar Logado` (parâmetro `processar_Logado = true` no `config.ini`) estiver ativo, as linhas com status `"Logado"` também são consideradas para processamento como se fossem `"Processar"`.
+- **`Processando`**: Assim que uma linha é selecionada para cópia, seu status na planilha é atualizado imediatamente para `Processando`.
+- **`Fila / Montagem de Fita`**: Durante a espera de liberação do drive LTO ou montagem de volume no P5, o robô aguarda o stream pacientemente (com tolerância de até 3 min), mantendo o Job monitorado até iniciar a transferência.
+- **`Concluido`**: Se o Job no Archiware P5 terminar com o código de conclusão `success`.
+- **`Concluido com Alerta`**: Se o Job no Archiware P5 terminar com o código de conclusão `warning`.
+- **`Erro`**: Se ocorrer qualquer problema de validação local, fita/espaço insuficiente, falha ao submeter ou se o Job retornar os códigos `exception` ou `failure` no P5.
+- **`Estado não identificado`**: Se o Job permanecer em estado desconhecido por mais de 3 minutos sem resposta do daemon P5 ou retornar código de conclusão anômalo.
+
+---
+
+## 5. Autenticação com a API do Google Sheets
+
+A autenticação é híbrida e prioriza a segurança e facilidade de uso:
+1. **Prioritária (JSON/Conta de Serviço)**:
+   - O programa verifica o parâmetro na seção `[GoogleSheets]` do `config.ini`.
+   - Se existir, autentica como **Conta de Serviço**.
+2. **Secundária (Navegador/OAuth)**:
+   - Se o arquivo JSON configurado não existir fisicamente ou falhar, o programa ativa o fluxo OAuth no navegador.
+3. **Leitura Pública (Visualização)**:
+   - Se todas as opções falharem, lê a planilha pública em modo somente leitura (sem suporte a escrita).
+
+---
+
+## 6. Integração com Archiware P5 (nsdchat)
+
+A comunicação com o Archiware P5 é feita através da ferramenta `nsdchat`:
+1. Auto-detecta ou lê `nsdchat_path` do `config.ini`.
+2. Conecta ao P5 via `awsock` local ou canal SSH remoto.
+3. Mapeia o caminho Windows (`Y:\...`) para o volume P5 (`/Volumes/volume_ocf/...`).
+4. Valida pool de fita, modo appendable e espaço em GB.
+5. Submete a seleção e monitora o progresso percentual, ETA e velocidade em tempo real.
+
+---
+
+## 7. Agendador e Janela Operacional (Scheduler - 24/7)
+
+O programa conta com um agendador de horário para restringir gravações de fita LTO a janelas operacionais específicas (por padrão entre 21:00 e 06:00), configurável na seção `[Scheduler]` do arquivo `config.ini` ou diretamente pela interface gráfica (GUI).
+- **Ativação Padrão e Auto-Início na GUI**: O agendador vem ativado por padrão (`scheduler_enabled = true`). Ao iniciar a GUI com o agendador ativo, a rotina de monitoramento real (LIVE) se inicia de forma autônoma sem necessidade de clicar no botão "Iniciar Gravação Real".
+- **Operação Contínua (24/7 de Múltiplos Dias)**: Se a gravação demorar vários dias (ou se o programa for mantido permanentemente aberto), o sistema operará em loop contínuo e resiliente:
+  - Fora da janela operacional (ex: durante o dia), entra em espera silenciosa (`WAITING_SCHEDULE`), verificando periodicamente até que o horário inicial seja alcançado.
+  - Ao terminar todas as pendências (ou na ausência de novos itens), o sistema aguarda pacientemente na janela ou pela próxima noite (às 21:00) em um ciclo infinito, identificando novos itens adicionados à planilha sem nunca encerrar a thread.
+- **Pausa Durante Gravação**: Se o horário limite (ex: 06:00) for ultrapassado enquanto há gravações em andamento, o sistema NÃO aborta um Job em gravação ativa no Archiware P5 (para preservar a integridade mecânica da fita e do índice). O Job em curso é finalizado de forma segura e o sistema entra imediatamente em pausa até a próxima janela de execução (ex: 21:00).
+- **Máscara e Visual da GUI**: Os campos "De:" e "Até:" contam com máscara automática de formatação de horas (`hh:mm`) e design de alto contraste visível na interface para evidenciar o estado ativo.
+- **Execução CLI sem Agendador**: Na linha de comando, é possível utilizar a flag `--ignore-schedule` para forçar o processamento imediato sem respeitar o bloqueio de horários do agendador.
+
+---
+
+## 8. Módulo de Varredura e AutoLogagem (Versão 2.0.0)
+
+A partir da versão 2.0.0, o programa introduz o módulo `FolderScanner` e uma aba dedicada na interface gráfica ("Varredura & AutoLogagem") para validação e inclusão de pastas:
+1. **Entrada Inteligente via Textpad**:
+   - O operador cola no textpad uma pasta base (ex: `Y:\01_CLIENTE_A`) ou múltiplos caminhos de projetos.
+   - O sistema detecta se a pasta base contém subpastas locais e expande todos os projetos contidos nela.
+2. **Conversão de Caminhos 1:1**:
+   - Utiliza a regra idêntica de conversão de volume: `Y:\01_CLIENTE_A\260922_CLIENTE_A_CAMPANHA` -> `/Volumes/volume_ocf/01_CLIENTE_A/260922_CLIENTE_A_CAMPANHA`.
+3. **Consulta de Catálogo P5 Dinâmica Conforme Manual CLI (cli.pdf) com Execução Contínua Direta (Sem Lotes) (v2.1.6)**:
+   - Consulta o catálogo via Tcl no `nsdchat` com execução instantânea (< 1-2s para todas as pastas):
+     - **Passada Única Contínua (Sem Divisão em Lotes)**: Todos os projetos são consultados em uma única conexão SSH e fluxo contínuo streaming, eliminando overhead de múltiplas reconexões SSH e permitindo que 185+ pastas sejam checadas no P5 em 1 a 2 segundos.
+     - **Fast-Path Direto Otimizado**: Testa diretamente `ArchiveEntry handle localhost $orig_p "Default Archive"`, sem loops aninhados lentos nem iterações em múltiplos clientes ou bases inexistentes. Para 99% das pastas arquivadas, a resposta é imediata (<0.001s).
+     - **Fallback Ágil**: Apenas 2 tentativas secundárias (barra final e banco `Default-Archive`), encerrando a checagem imediatamente caso não exista no catálogo.
+     - **Estatísticas de Disco Locais Paralelas (Multithreading)**: Cálculo de tamanho de pastas no storage/rede SMB (`Y:\`) paralelizado com `ThreadPoolExecutor` (8 threads concorrentes), com profundidade delimitada (`max_depth=4`) e filtro de pastas de cache/render, acelerando a contagem de gigabytes em rede em mais de 10x.
+     - `ArchiveEntry <handle> volume` -> identifica as fitas LTO que contêm a pasta.
+     - `ArchiveEntry <handle> btime` -> obtém timestamp de arquivamento (convertido para DD/MM/AAAA).
+     - Leitura de tamanho em bytes: prioriza instantaneamente `Job <jobid> totalkbytes` (quando Job ID existir na planilha) e tamanho direto do nó (`ArchiveEntry <handle> size`), dispensando travamentos por `RestoreSelection size` em lotes de varredura.
+     - Canal de entrada SSH íntegro: encerramento natural de comandos via exit (sem cortes prematuros de stdin), aliado a timeouts explícitos de canal (30s) e auto-recuperação da sessão SSH em caso de falha de socket.
+     - Isolamento estrito entre Varredura e Gravação Real: cada operação gerencia suas instâncias e conexões de forma desacoplada com liberação explícita de recursos em blocos finally: writer.close().
+     - Emissão tolerante a falhas dos resultados Tcl (captura híbrida de retorno de procedimento e puts), assegurando entrega de 100% dos dados para scripts não-interativos e via SSH.
+     - Emissão de telemetria completa no arquivo `ingest.log` com status, fitas, tamanho e diagnósticos detalhados.
+4. **Cruzamento Inteligente com a Planilha Google Sheets**:
+   - Cruza cada item com a aba `Ingest` da planilha (normalização Unicode NFC e tolerância a aspas).
+   - Se o status na planilha for `Concluido` ou `Logado`, reconhece institucionalmente como projeto já arquivado (`Logado`), exibindo em verde, desmarcando o checkbox e impedindo re-gravação acidental.
+   - Status exibido limpo e direto: `Logado` (ou `Logado (Fita/Job)`) quando arquivado, com sanitização de parênteses para evitar duplicações como `((Manual) ...)`, e `Não Logado` quando pendente.
+5. **Padronização dos Tamanhos em Bytes (Eliminação de Discrepâncias)**:
+   - `Tam. Archive`: Exibe o tamanho real em bytes (`B`) com separadores de milhar obtido estritamente do Archiware P5 (via consulta no índice com comando `Job <jobid> totalkbytes` ou tamanho do nó). Caso o P5 esteja offline ou a pasta não retorne bytes no catálogo, exibe o valor da planilha (ex: `531 GB (Planilha)`) ou `-- (Tam. P5 N/D)`, evitando sintetizar falsos números de bytes.
+   - `Tam. Origem`: Exibe o tamanho real em bytes (`B`) calculado diretamente dos arquivos em disco (`os.scandir` iterativo de alta velocidade).
+   - Ambos os valores priorizam o formato e unidade em Bytes, permitindo conferência e auditoria 1:1 sem falsas discrepâncias decorrentes de estimativas em GB.
+6. **Ordenação Interativa por Qualquer Coluna**:
+   - O operador pode clicar em qualquer cabeçalho de coluna para ordenar os dados (ordenação alfabética, numérica exata por bytes, cronológica por data ou por seleção).
+   - Cliques subsequentes alternam entre ordem ascendente (`▲`) e descendente (`▼`).
+7. **Detecção da Próxima Linha Disponível Real na Planilha**:
+   - Ao adicionar itens via "AutoLogagem", o sistema inspeciona as linhas a partir da Linha 2 e localiza a primeira linha realmente disponível da tabela (onde Coluna A e B estão vazias).
+   - Evita que linhas pré-formatadas ou com bordas vazias (ex: até a linha 1001) forcem a gravação indevida a partir da linha 1002.
+8. **Exportação para CSV e Área de Transferência**:
+   - Botão "📄 Exportar CSV" na barra da varredura permite salvar os itens selecionados (ou todos) em arquivo CSV padrão (`utf-8-sig`, separador `;`).
+   - Simultaneamente, copia os dados tabulares para a Área de Transferência do Windows (`Ctrl+V`), prontos para colagem imediata em tabelas do Excel ou Google Sheets.
+9. **Modo Debug (`debug = false` no config.ini)**:
+   - O arquivo `config.ini` contém o parâmetro `debug = false` na seção `[General]`.
+   - Se o arquivo for iniciado sem esse parâmetro, ele é criado e persistido automaticamente como `false`.
+   - Quando `debug = false`, botões de diagnóstico técnico são ocultados da interface:
+     - "🖥️ Ver Comandos P5 em Tempo Real" (no header)
+     - "Simular Gravação (Dry Run)" (na aba Principal)
+     - "🖥️ Ver Comandos P5" (na aba de Varredura)
+   - Quando `debug = true`, os botões são exibidos normalmente para testes e depuração avançada.
+10. **Acolhimento Automático**:
+   - O motor de execução em lote do sistema reconhece o status **`AutoLogagem`** como elegível para gravação automática junto com `Processar` e `Logado`.
+
+---
+
+## 9. Telemetria de Gravação em Tempo Real e Revalidação Dinâmica da Planilha (v2.1.7)
+
+### 9.1 Extração da Velocidade e Progresso Real do Job P5
+- O monitoramento em tempo real (`monitor_job`) extrai a taxa instantânea de transferência diretamente do relatório de progresso do Archiware P5 (`Job <id> report`, ex: `198.38 MB/sec`), além de ler os kilobytes gravados (`Job <id> totalkbytes`).
+- A interface gráfica (GUI) exibe a velocidade real em MB/s no card correspondente, calcula o percentual de progresso exato da pasta atual e ajusta o Tempo Restante (ETA) com base no volume restante e na taxa real de escrita.
+
+### 9.2 Revalidação em Tempo Real de Status na Planilha
+- Antes de iniciar a preparação e gravação de cada pasta do lote, o sistema consulta diretamente a célula de status daquela linha no Google Sheets (`reader.get_status_of_row(row)`).
+- Caso o operador altere a planilha enquanto o lote estiver gravando itens anteriores (mudando o status para `Logado`, `Pausa`, `Concluido` ou removendo o status ativo), o sistema detecta a modificação na hora, registra um aviso amigável no console de logs e pula o item, garantindo controle total ao usuário sem sobrescrever suas decisões manuais.
+
+### 9.3 Canal de Saída Tcl sem Erro de Stdout (v2.1.9)
+- O monitoramento de Jobs via SSH elimina o uso de comandos `puts` sem canal associado (que causava o erro `can not find channel named "stdout"` em sessões não-interativas).
+- As informações de status, total gravado, arquivos e relatório formatado são retornadas ao script através de avaliação direta no interpretador Tcl (`format "P5_MON|%s|%s|%s|%s" ...`), permitindo que a velocidade real do P5 (ex: `@ 284.00 MB/sec`) e a barra de progresso atualizem dinamicamente na interface sem bloqueios.
+

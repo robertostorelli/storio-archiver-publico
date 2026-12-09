@@ -1,0 +1,39 @@
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Build
+/dist/
+/build/
+node_modules/
+
+# IDE
+.idea/
+.vscode/
+
+# Dados locais do app novo (nunca versionar). O legado/Bufalos segue as regras dele.
+/config.ini
+/.env
+/.env.*
+/ingest.log*
+/logs/
+/*.jsonl
+/.storio-archiver.lock*
+/certs/
+/credenciais*.json
+/ingest-*.json
+/*service-account*.json
+*.log
+
+# Capturas temporárias
+/scripts/e2e/saida/
+
+*.spec.bak

@@ -1,0 +1,59 @@
+{% from "_icones.html" import icone %}
+{% from "_estados.html" import marca, texto with context %}
+{# Gravação: o bloco «Item atual», desenhado por estado (fase, resultado, espera, parando, ocupado e o passo que falhou). #}
+{% set chaves = passos | map("first") | list %}
+{% set atual = chaves.index(flow.step) if flow.step in chaves else -1 %}
+{% set espera = flow.waiting or {"variant": "", "start": "", "end": "", "now": ""} %}
+<section class="area-item painel item-atual" id="item-atual" aria-labelledby="item-titulo"
+         {{ marca(app, "fase:flow.phase resultado:flow.result.level espera:flow.waiting.variant parando:flow.stop_requested ocupado:flow.busy falhou:flow.step_failed") }}>
+  <header class="painel-topo">
+    <h2 id="item-titulo" data-texto="flow.item_title" data-traduz>{{ texto("flow.item_title") }}</h2>
+    <div class="acoes">
+      <span class="etiqueta" data-mostra-igual="flow.phase:idle"{% if flow.phase != "idle" %} hidden{% endif %}>{{ t("Ocioso") }}</span>
+      <span class="etiqueta atencao" data-mostra-igual="flow.phase:preparing"{% if flow.phase != "preparing" %} hidden{% endif %}><span class="ponto pulsa"></span>{{ t("Preparando") }}</span>
+      <span class="etiqueta teal" data-mostra-igual="flow.phase:running"{% if flow.phase != "running" %} hidden{% endif %}><span class="ponto pulsa"></span>{{ t("Gravando") }}</span>
+      <span class="etiqueta" data-mostra-igual="flow.phase:waiting"{% if flow.phase != "waiting" %} hidden{% endif %}><span class="ponto"></span>{{ t("Espera do agendador") }}</span>
+    </div>
+  </header>
+  <div class="painel-corpo">
+    <p class="texto-legado item-frase" data-texto="flow.status_text" data-traduz>{{ texto("flow.status_text") }}</p>
+    <div class="espera" data-mostra="flow.waiting"{% if not flow.waiting %} hidden{% endif %}>
+      <span class="espera-icone">{{ icone("relogio") }}{{ icone("desconectado") }}</span>
+      <div class="espera-texto">
+        <strong>
+          <span data-mostra-igual="flow.waiting.variant:outside"{% if espera.variant != "outside" %} hidden{% endif %}>{{ t("Fora da janela") }}</span>
+          <span data-mostra-igual="flow.waiting.variant:paused"{% if espera.variant != "paused" %} hidden{% endif %}>{{ t("Horário limite atingido") }}</span>
+          <span data-mostra-igual="flow.waiting.variant:idle"{% if espera.variant != "idle" %} hidden{% endif %}>{{ t("Fila vazia, vigiando a planilha") }}</span>
+          <span data-mostra-igual="flow.waiting.variant:retry"{% if espera.variant != "retry" %} hidden{% endif %}>{{ t("Tentando reconectar em 5 minutos") }}</span>
+        </strong>
+        {% set de %}<span class="mono" data-texto="flow.waiting.start">{{ espera.start }}</span>{% endset %}
+        {% set ate %}<span class="mono" data-texto="flow.waiting.end">{{ espera.end }}</span>{% endset %}
+        {% set hora %}<span class="mono" data-texto="flow.waiting.now">{{ espera.now }}</span>{% endset %}
+        <span>{{ t("De {inicio} até {fim}") | e | replace("{inicio}", de) | replace("{fim}", ate) }}</span>
+        <span class="fraco">{{ t("Última checagem: {hora}") | e | replace("{hora}", hora) }}</span>
+      </div>
+    </div>
+    <div class="progresso">
+      <div class="anel" data-anel="flow.item_pct" aria-hidden="true">
+        <svg viewBox="0 0 120 120"><circle class="anel-fundo" cx="60" cy="60" r="54"/><circle class="anel-frente" cx="60" cy="60" r="54" pathLength="100" stroke-dashoffset="{{ 100 - flow.item_pct }}"/></svg>
+        <div class="anel-valor">{{ flow.item_pct | round | int }}%</div>
+        <div class="anel-icone">{{ icone("check") }}{{ icone("alerta") }}{{ icone("erro") }}{{ icone("parar") }}{{ icone("info") }}</div>
+      </div>
+      <ol class="passos" data-passos="flow.step" data-passos-falhou="flow.step_failed" data-anuncia="passo" aria-label="{{ t('Etapas do item') }}">
+        {% for chave, nome in passos %}
+        <li data-passo="{{ chave }}"{% if chave == flow.step_failed %} class="falhou"{% elif loop.index0 < atual %} class="feito"{% elif loop.index0 == atual %} class="atual"{% endif %}><span class="passo-ponto"></span><span class="passo-nome">{{ nome }}</span><span class="passo-falhou">{{ t("Falhou aqui") }}</span></li>
+        {% endfor %}
+      </ol>
+    </div>
+    <div class="uso"><progress class="uso-barra" max="100" value="{{ flow.item_pct }}" data-valor="flow.item_pct" data-anuncia="percentual" data-anuncia-rotulo="{{ t('Item atual') }}" aria-label="{{ t('Progresso do item') }}">{{ flow.item_pct | round | int }}%</progress></div>
+    <dl class="pares item-job">
+      <dt>{{ t("Job") }}</dt>
+      <dd>
+        <span class="mono" data-texto="flow.job_id">{{ flow.job_id }}</span>
+        <span class="etiqueta atencao" data-mostra="flow.job_id_inferred"{% if not flow.job_id_inferred %} hidden{% endif %}>{{ t("Job ID deduzido") }}</span>
+        <span class="etiqueta modo" {{ marca(app, "modo:flow.mode") }} data-mostra="flow.mode" data-texto="flow.mode_label" data-traduz{% if not flow.mode %} hidden{% endif %}>{{ texto("flow.mode_label") }}</span>
+      </dd>
+    </dl>
+    <p class="aviso atencao faixa-parando" role="status" data-mostra="flow.stop_requested"{% if not flow.stop_requested %} hidden{% endif %}><span data-texto="flow.stop_text" data-traduz>{{ texto("flow.stop_text") }}</span></p>
+  </div>
+</section>

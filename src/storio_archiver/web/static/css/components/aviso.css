@@ -1,0 +1,82 @@
+/* Aviso: borda fina e borda esquerda grossa na cor do estado; ações em botões abaixo do texto. */
+.aviso {
+  --aviso-cor: var(--accent);
+  --aviso-fundo: var(--accent-soft);
+  --aviso-linha: var(--accent-line);
+  --aviso-texto: var(--info-text);
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .25rem .75rem;
+  padding: .75rem 1rem;
+  border: var(--line) solid var(--aviso-linha);
+  border-inline-start: .25rem solid var(--aviso-cor);
+  border-radius: var(--radius-md);
+  background: var(--aviso-fundo);
+  color: var(--aviso-texto);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere; /* caminho ou palavra longa (erro, pasta) não empurra a página para o lado */
+}
+
+.aviso.certo {
+  --aviso-cor: var(--good);
+  --aviso-fundo: var(--good-soft);
+  --aviso-linha: var(--good-line);
+  --aviso-texto: var(--good-text);
+}
+
+.aviso.atencao {
+  --aviso-cor: var(--warn);
+  --aviso-fundo: var(--warn-soft);
+  --aviso-linha: var(--warn-line);
+  --aviso-texto: var(--warn-text);
+}
+
+.aviso.erro {
+  --aviso-cor: var(--danger);
+  --aviso-fundo: var(--danger-soft);
+  --aviso-linha: var(--danger-line);
+  --aviso-texto: var(--danger-text);
+}
+
+.aviso > .icone {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin-block-start: .125rem;
+  color: var(--aviso-cor);
+}
+
+.aviso > :not(.icone) {
+  grid-column: 2;
+}
+
+.aviso > :only-child {
+  grid-column: 1 / -1;
+}
+
+.aviso strong {
+  color: var(--text);
+}
+
+.aviso a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.aviso .botoes {
+  margin-block-start: .5rem;
+}
+
+.aviso .botoes a {
+  text-decoration: none;
+}
+
+/* faixa presa no topo do conteúdo (ex.: "Desconectado do servidor, tentando de novo…") */
+.aviso.faixa {
+  position: sticky;
+  inset-block-start: .5rem;
+  z-index: 10;
+  align-items: center;
+  background: linear-gradient(var(--aviso-fundo), var(--aviso-fundo)), var(--surface);
+  box-shadow: var(--shadow-hover);
+}

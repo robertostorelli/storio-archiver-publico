@@ -1,0 +1,115 @@
+/* O que é só de uma página: linha de ações, os três blocos de texto do Monitor P5 (comandos em verde,
+   resposta em --text e histórico em --text-dim, cada um com rolagem própria), o histórico do Log,
+   o campo de horário e o texto colado de quem só acompanha a Varredura. */
+
+/* linha de botões das ações: respira acima e alinha formulários lado a lado */
+.linha-acoes {
+  align-items: center;
+  margin-block-start: .25rem;
+}
+
+.linha-acoes > form {
+  display: contents;
+}
+
+.area-acoes .marcar + .linha-acoes,
+.area-acoes .linha-acoes + .marcar {
+  margin-block-start: .75rem;
+}
+
+.aviso[hidden],
+.etiqueta[hidden] {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ Monitor P5 */
+.monitor-linha {
+  overflow-wrap: anywhere;
+}
+
+.monitor-linha + .monitor-linha {
+  margin-block-start: .375rem;
+}
+
+.monitor-bloco {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.monitor-texto {
+  flex: 1 1 auto;
+  min-block-size: 10rem;
+  max-block-size: 60vh;
+  max-block-size: 60dvh;
+  margin: 0;
+  padding: .875rem var(--pad-panel);
+  overflow: auto;
+  background: var(--field);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.monitor-texto.comandos {
+  color: var(--good);
+}
+
+.monitor-texto.historico {
+  color: var(--text-dim);
+}
+
+/* ------------------------------------------------------------------------- Log */
+/* histórico do log: as linhas mais novas vêm primeiro, também sem JavaScript */
+.sem-js .console-linhas.historico {
+  display: block;
+}
+
+.niveis-atuais dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .5rem;
+  align-items: center;
+}
+
+/* ------------------------------------------------------------- campo de horário */
+[data-horario] {
+  max-inline-size: 8ch;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-horario] + .dica.erro[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------------- Varredura, só acompanhar */
+.texto-colado {
+  max-block-size: 12rem;
+  margin: 0;
+  padding: .625rem .75rem;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text-dim);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.texto-colado:empty {
+  display: none;
+}
+
+/* «Item atual»: a linha do job e as etiquetas */
+.item-job dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem .5rem;
+  align-items: center;
+}
+
+.area-nivel .marcar {
+  margin-block: .5rem;
+}

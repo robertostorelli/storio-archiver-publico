@@ -1,0 +1,9 @@
+{
+  "include": [
+    "src",
+    "test_v2_features.py"
+  ],
+  "extraPaths": [
+    "src"
+  ]
+}

@@ -1,0 +1,84 @@
+name: Executáveis
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - storio-archiver.spec
+      - packaging/**
+      - config.ini.example
+      - docs/manual-de-uso.md
+      - docs/user-guide.md
+      - requirements*.txt
+      - .github/workflows/build.yml
+      - src/storio_archiver/__init__.py
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: executaveis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pacote:
+    name: ${{ matrix.nome }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.opcional }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: Windows, os: windows-latest, pacote: Storio-Archiver-windows, opcional: false }
+          - { nome: Mac (Apple Silicon), os: macos-latest, pacote: Storio-Archiver-mac-apple-silicon, opcional: false }
+          - { nome: Mac (Intel), os: macos-15-intel, pacote: Storio-Archiver-mac-intel, opcional: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar dependências
+        run: python -m pip install -r requirements-build.txt -e .
+      - name: Empacotar
+        run: python -m PyInstaller storio-archiver.spec --noconfirm
+      - name: Conferir que nada do legado nem segredos entraram no pacote
+        shell: bash
+        run: |
+          if grep -rIl "BEGIN PRIV""ATE KEY" dist/ ; then echo "Chave privada dentro do pacote"; exit 1; fi
+          if find dist -iname "config.ini" -o -iname "ingest-*.json" | grep . ; then echo "Arquivo de dados dentro do pacote"; exit 1; fi
+      - name: Autoteste (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          dist\Storio-Archiver\storio-archiver-cli.exe --version
+          dist\Storio-Archiver\storio-archiver-cli.exe --selftest
+      - name: Autoteste (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          dist/Storio-Archiver.app/Contents/MacOS/storio-archiver-cli --version
+          dist/Storio-Archiver.app/Contents/MacOS/storio-archiver-cli --selftest
+      - name: Juntar modelo de configuração e LEIA-ME (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          Copy-Item config.ini.example dist\Storio-Archiver\
+          Copy-Item packaging\LEIA-ME.txt dist\Storio-Archiver\
+      - name: Juntar modelo de configuração e LEIA-ME (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p pacote/Storio-Archiver
+          mv dist/Storio-Archiver.app pacote/Storio-Archiver/
+          cp config.ini.example packaging/LEIA-ME.txt pacote/Storio-Archiver/
+      - name: Compactar (Windows)
+        if: runner.os == 'Windows'
+        run: Compress-Archive -Path dist\Storio-Archiver -DestinationPath ${{ matrix.pacote }}.zip
+      - name: Compactar (Mac)
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent pacote/Storio-Archiver ${{ matrix.pacote }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.pacote }}
+          path: ${{ matrix.pacote }}.zip
+          retention-days: 7
+          if-no-files-found: error

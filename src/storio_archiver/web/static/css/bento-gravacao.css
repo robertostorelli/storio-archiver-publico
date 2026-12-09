@@ -1,0 +1,91 @@
+/* Gravação: áreas por faixa (contrato do M3, item 3.3). HTML: cab, avisos, resultado, numeros, item,
+   acoes, agendador, console, config. Toda linha é "auto", menos a do console, que fica com a sobra
+   da altura; em f4 e f5 o console desce por várias linhas e a sobra vai na última delas. */
+.pagina-gravacao {
+  --areas-f1: "cab" "avisos" "resultado" "numeros" "item" "acoes" "agendador" "console" "config";
+  --linhas-f1: repeat(7, auto) minmax(var(--console-min), 1fr) auto;
+  --areas-f2:
+    "cab cab" "avisos avisos" "resultado resultado" "numeros numeros"
+    "item acoes" "item agendador" "console console" "config config";
+  --linhas-f2: repeat(6, auto) minmax(var(--console-min), 1fr) auto;
+  --areas-f3:
+    "cab cab cab" "avisos avisos avisos" "resultado resultado resultado" "numeros numeros numeros"
+    "item item acoes" "item item agendador" "console console config";
+  --linhas-f3: repeat(6, auto) minmax(var(--console-min), 1fr);
+  --areas-f4:
+    "cab cab cab cab" "avisos avisos avisos avisos" "resultado resultado resultado resultado"
+    "numeros numeros numeros numeros" "item item acoes console" "item item agendador console"
+    "config config config console";
+  --linhas-f4: repeat(6, auto) minmax(var(--console-min), 1fr);
+  --areas-f5:
+    "cab cab cab cab cab" "avisos avisos avisos avisos avisos"
+    "resultado resultado resultado resultado resultado" "numeros numeros numeros numeros console"
+    "item item acoes agendador console" "item item config config console";
+  --linhas-f5: repeat(5, auto) minmax(var(--console-min), 1fr);
+}
+
+/* janela baixa (784×530, 800×600) em f2: com a faixa de resultado na tela, os números empurravam as
+   Ações para fora da primeira tela; aqui item e Ações sobem e os números descem logo abaixo deles */
+@media (max-height: 44em) {
+  .pagina-gravacao {
+    --areas-f2:
+      "cab cab" "avisos avisos" "resultado resultado" "item acoes" "item agendador"
+      "numeros numeros" "console console" "config config";
+  }
+}
+
+.pagina-gravacao > .area-resultado {
+  grid-area: resultado;
+}
+
+.pagina-gravacao > .area-numeros {
+  grid-area: numeros;
+}
+
+.pagina-gravacao > .area-item {
+  grid-area: item;
+}
+
+.pagina-gravacao > .area-acoes {
+  grid-area: acoes;
+}
+
+.pagina-gravacao > .area-agendador {
+  grid-area: agendador;
+}
+
+.pagina-gravacao > .area-console {
+  grid-area: console;
+}
+
+.pagina-gravacao > .area-config {
+  grid-area: config;
+}
+
+/* em f4 e f5 o console ocupa várias linhas: a página tem a altura da janela e quem rola é o console
+   (a janela do console não tem altura natural: as linhas ficam numa caixa com rolagem própria) */
+@container principal (min-width: 134rem) {
+  @media (min-height: 50em) {
+    .pagina-gravacao {
+      min-block-size: calc(100vh - 2 * var(--pad-page-block));
+      min-block-size: calc(100dvh - 2 * var(--pad-page-block));
+    }
+  }
+}
+
+@supports not (container-type: inline-size) {
+  @media (min-width: 160em) and (min-height: 50em) {
+    .pagina-gravacao {
+      min-block-size: calc(100vh - 2 * var(--pad-page-block));
+      min-block-size: calc(100dvh - 2 * var(--pad-page-block));
+    }
+  }
+}
+
+/* quando a última linha leva a sobra da altura (f4, f5 e ultrawide), a configuração e o item (que
+   em f5 desce até essa linha) não esticam: só o console ocupa a altura da janela */
+@container principal (min-width: 134rem) {
+  .pagina-gravacao > :is(.area-config, .area-item) {
+    align-self: start;
+  }
+}

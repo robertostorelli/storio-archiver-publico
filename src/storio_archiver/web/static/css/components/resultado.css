@@ -1,0 +1,130 @@
+/* Faixa de resultado final da Gravação (#resultado) e aviso da última operação da Varredura
+   (#aviso-varredura). A cor vem do nível em data-nivel (escrito pelo servidor e pelo vivo.js):
+   ok verde, alerta amarelo, erro vermelho, parado neutro e info teal. O ícone de cada nível é um dos
+   SVG da caixa .resultado-icone; o texto do legado traz quebras de linha de verdade. */
+.resultado {
+  --resultado-cor: var(--text-dim);
+  --resultado-fundo: var(--surface-2);
+  --resultado-linha: var(--border-strong);
+  --resultado-texto: var(--text);
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .5rem 1rem;
+  align-items: start;
+  padding: 1rem var(--pad-panel);
+  border: var(--line) solid var(--resultado-linha);
+  border-inline-start: .25rem solid var(--resultado-cor);
+  border-radius: var(--radius-md);
+  background: var(--resultado-fundo);
+  color: var(--resultado-texto);
+}
+
+.resultado[hidden] {
+  display: none;
+}
+
+.resultado[data-nivel="ok"] {
+  --resultado-cor: var(--good);
+  --resultado-fundo: var(--good-soft);
+  --resultado-linha: var(--good-line);
+  --resultado-texto: var(--good-text);
+}
+
+.resultado[data-nivel="alerta"] {
+  --resultado-cor: var(--warn);
+  --resultado-fundo: var(--warn-soft);
+  --resultado-linha: var(--warn-line);
+  --resultado-texto: var(--warn-text);
+}
+
+.resultado[data-nivel="erro"] {
+  --resultado-cor: var(--danger);
+  --resultado-fundo: var(--danger-soft);
+  --resultado-linha: var(--danger-line);
+  --resultado-texto: var(--danger-text);
+}
+
+.resultado[data-nivel="info"] {
+  --resultado-cor: var(--accent);
+  --resultado-fundo: var(--accent-soft);
+  --resultado-linha: var(--accent-line);
+  --resultado-texto: var(--info-text);
+}
+
+/* ícone do nível: só o do nível atual aparece */
+.resultado-icone {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  background: var(--resultado-fundo);
+  color: var(--resultado-cor);
+}
+
+.resultado-icone .icone {
+  display: none;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+#resultado[data-nivel="ok"] .resultado-icone .icone:nth-child(1),
+#resultado[data-nivel="alerta"] .resultado-icone .icone:nth-child(2),
+#resultado[data-nivel="erro"] .resultado-icone .icone:nth-child(3),
+#resultado[data-nivel="parado"] .resultado-icone .icone:nth-child(4),
+#resultado[data-nivel="info"] .resultado-icone .icone:nth-child(5),
+#aviso-varredura[data-nivel="ok"] .resultado-icone .icone:nth-child(1),
+#aviso-varredura[data-nivel="erro"] .resultado-icone .icone:nth-child(2) {
+  display: block;
+}
+
+.resultado-corpo {
+  display: grid;
+  gap: .375rem;
+  min-inline-size: 0;
+}
+
+.resultado-titulo {
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.resultado-quando,
+.resultado-passo {
+  color: inherit;
+  font-size: var(--fs-sm);
+}
+
+/* sem data (resultado sem hora conhecida) a linha some */
+.resultado-quando:has(> span:empty) {
+  display: none;
+}
+
+/* o passo que falhou só vale para o nível erro */
+.resultado:not([data-nivel="erro"]) .resultado-passo {
+  display: none;
+}
+
+.resultado-acoes {
+  grid-column: 2;
+}
+
+/* textos herdados do legado trazem quebras de linha de verdade */
+.texto-legado {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+@container principal (min-width: 40rem) {
+  .resultado {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .resultado-acoes {
+    grid-column: 3;
+    align-self: center;
+  }
+}

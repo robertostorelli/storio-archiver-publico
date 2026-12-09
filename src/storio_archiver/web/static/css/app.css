@@ -1,0 +1,35 @@
+/* Storio-Archiver: ordem das camadas e os arquivos de cada uma. Nenhuma regra mora aqui. */
+@layer reset, tokens, base, layout, components, utilities;
+
+@import url("reset.css") layer(reset);
+@import url("tokens.css") layer(tokens);
+@import url("base.css") layer(base);
+@import url("acessibilidade.css") layer(base);
+@import url("layout.css") layer(layout);
+@import url("layout-gaveta.css") layer(layout);
+@import url("bento.css") layer(layout);
+@import url("bento-gravacao.css") layer(layout);
+@import url("bento-varredura.css") layer(layout);
+@import url("bento-paginas.css") layer(layout);
+@import url("bento-ultrawide.css") layer(layout);
+@import url("components/botoes.css") layer(components);
+@import url("components/campos.css") layer(components);
+@import url("components/painel.css") layer(components);
+@import url("components/numero.css") layer(components);
+@import url("components/etiqueta.css") layer(components);
+@import url("components/aviso.css") layer(components);
+@import url("components/dialogo.css") layer(components);
+@import url("components/barra-uso.css") layer(components);
+@import url("components/vazio.css") layer(components);
+@import url("components/entrada.css") layer(components);
+@import url("components/menu.css") layer(components);
+@import url("components/menu-trilho.css") layer(components);
+@import url("components/anel.css") layer(components);
+@import url("components/console.css") layer(components);
+@import url("components/tabela.css") layer(components);
+@import url("components/tabela-prioridade.css") layer(components);
+@import url("components/resultado.css") layer(components);
+@import url("components/estados.css") layer(components);
+@import url("components/paginas.css") layer(components);
+@import url("components/manual.css") layer(components);
+@import url("utilities.css") layer(utilities);
