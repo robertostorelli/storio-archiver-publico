@@ -60,8 +60,9 @@ O que muda para você:
 
 ### Onde baixar
 
-Os executáveis saem prontos do GitHub do projeto (aba *Actions*, execução «Executáveis», parte
-*Artifacts*). Há três pacotes:
+Os executáveis ficam na página **Releases** do GitHub do projeto, um `.zip` por sistema em cada
+versão (as versões de teste ficam também em *Actions* > «Executáveis» > *Artifacts*, por 7 dias). Há
+três pacotes:
 
 | Pacote | Para qual computador |
 |---|---|

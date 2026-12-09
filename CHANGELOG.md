@@ -15,7 +15,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
-Nada ainda depois da 3.0.0-rc.3.
+### Adicionado
+
+- Cada versão marcada (tag `v*`) publica os pacotes de Windows e Mac na página **Releases** do
+  GitHub, com as notas do CHANGELOG: link fixo, sem prazo e sem zip dentro de zip.
 
 ## [3.0.0-rc.3] - 2026-12-08
 

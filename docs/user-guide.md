@@ -67,8 +67,9 @@ What changes for you:
 
 ### Where to download
 
-The programs come ready from the project's GitHub page (the *Actions* tab, the «Executáveis» run, the
-*Artifacts* part). There are three packages:
+The programs are on the project's GitHub **Releases** page, one `.zip` per system for each version
+(test builds are also under *Actions* > «Executáveis» > *Artifacts* for 7 days). There are three
+packages:
 
 | Package | For which computer |
 |---|---|

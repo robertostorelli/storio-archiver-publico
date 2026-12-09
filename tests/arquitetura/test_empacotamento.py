@@ -138,3 +138,11 @@ def test_pacote_leva_modelo_de_config_e_leia_me() -> None:
 def test_receita_leva_o_paramiko() -> None:
     """O paramiko é importado com importlib: a receita precisa listá-lo, senão o SSH do P5 some do pacote."""
     assert 'collect_submodules("paramiko")' in SPEC.read_text(encoding="utf-8")
+
+
+def test_tag_publica_os_pacotes_em_releases() -> None:
+    """Numa tag v*, o build publica em Releases os pacotes aprovados no autoteste, com notas do CHANGELOG."""
+    build = BUILD.read_text(encoding="utf-8")
+    assert "needs: pacote" in build and "startsWith(github.ref, 'refs/tags/v')" in build
+    assert "gh release create" in build and "CHANGELOG.md" in build and "--prerelease" in build
+    assert "contents: write" in build

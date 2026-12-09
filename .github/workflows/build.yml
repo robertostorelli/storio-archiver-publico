@@ -82,3 +82,32 @@ jobs:
           path: ${{ matrix.pacote }}.zip
           retention-days: 7
           if-no-files-found: error
+
+  publicar:
+    # Numa tag v* (ex.: v3.0.0-rc.3), publica os pacotes que passaram no autoteste na página Releases,
+    # com as notas da versão tiradas do CHANGELOG. Versão com "-" (rc, beta) sai como pré-lançamento.
+    name: Publicar em Releases
+    needs: pacote
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: pacotes
+          pattern: Storio-Archiver-*
+          merge-multiple: true
+      - name: Criar a versão com os pacotes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la pacotes
+          ls pacotes/*.zip > /dev/null
+          versao="${GITHUB_REF_NAME#v}"
+          awk -v cab="## [$versao]" 'index($0, cab) == 1 {f = 1; next} /^## \[/ {f = 0} f' CHANGELOG.md > notas.md
+          test -s notas.md || echo "Storio-Archiver $versao." > notas.md
+          pre=""
+          case "$versao" in *-*) pre="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" pacotes/*.zip --title "Storio-Archiver $versao" --notes-file notas.md $pre
