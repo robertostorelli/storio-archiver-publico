@@ -109,6 +109,17 @@ class LogService:
         result.update({"file_index": index, "level": chosen.level, "query": (query or "").strip()})
         return result
 
+    def full_text(self, file_index: int = 0) -> str:
+        """Devolve o arquivo de log escolhido inteiro, mascarado (o que o botão Copiar log copia)."""
+        self._runtime.logging.flush(FLUSH_SECONDS)
+        paths = log_history.log_files(self._runtime.paths.ingest_log)
+        path = paths[as_index(file_index, len(paths))]
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return ""
+        return self._runtime.redactor.redact(text)
+
     def support_zip(self, origin: str = "") -> tuple[str, Path]:
         """Grava em disco o .zip de suporte (só o último fica) e devolve (nome sugerido, arquivo)."""
         with self._zip_lock:  # dois pedidos juntos não apagam nem sobrescrevem o zip um do outro

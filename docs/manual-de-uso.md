@@ -719,6 +719,13 @@ Todos ficam na pasta de dados:
 Quando um arquivo passa de `log_max_mb`, ele vira uma cópia numerada (`ingest.log.1` e assim por
 diante) e o app começa outro. Ficam `log_backups` cópias.
 
+### Copiar log inteiro
+
+O botão «Copiar log inteiro» (na página Log e no topo do console da Gravação) copia o `ingest.log`
+atual inteiro, já com as senhas mascaradas, para você colar onde precisar (Ctrl+V). Pela rede sem
+HTTPS, ou se a cópia não for permitida, o app abre uma página com o log num campo: selecione tudo e
+copie.
+
 ### Exportar para suporte
 
 Clique em «Exportar para suporte» (só neste computador). O app baixa um arquivo

@@ -8,7 +8,7 @@ Abre em janela própria e também pelo navegador, em português e em inglês, no
 
 ## Estado atual
 
-**Versão 3.0.0-rc.3: candidata à 3.0.0, em homologação.**
+**Versão 3.0.0-rc.4: candidata à 3.0.0, em homologação.**
 
 O Storio-Archiver é a reescrita do Bufalos Archiver, com backend em Python e telas em HTML + CSS. Ele
 faz tudo o que o Bufalos fazia, pela linha de comando (`--cli` e `--scan`, com os mesmos argumentos) e

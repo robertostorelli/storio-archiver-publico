@@ -262,3 +262,21 @@ def test_nivel_em_leitura_para_quem_nao_e_local(tmp_path: Path) -> None:
     assert "Arquivo ingest.log" in block and "<form" not in block
     senha = html[html.index('class="area-senha') : html.index('class="area-https')]
     assert "Sem senha" in senha and "<form" not in senha
+
+
+def test_copiar_log_inteiro(runtime: SimpleNamespace, client: TestClient) -> None:
+    """Log e console da Gravação têm o botão; o texto sai em text/plain e a página de copiar tem o campo."""
+    for pagina in ("/log", "/gravacao"):
+        html = client.get(pagina).text
+        assert 'href="/log/copiar" data-copiar-de="/log/texto.txt"' in html, pagina
+    texto = client.get("/log/texto.txt")
+    assert texto.status_code == 200 and texto.headers["content-type"].startswith("text/plain")
+    assert texto.text == "linha 1 do log\nlinha 2 do log\n"
+    pagina = client.get("/log/copiar").text
+    assert 'id="log-texto"' in pagina and "linha 2 do log" in pagina
+
+
+def test_copiar_log_tambem_para_quem_acompanha_pela_rede(tmp_path: Path) -> None:
+    """Quem só acompanha pela rede vê a página Log, então também pode copiar o log (já mascarado)."""
+    _remote_runtime, remote = lan_app(tmp_path / "rede", control=False)
+    assert remote.get("/log/texto.txt").status_code == 200

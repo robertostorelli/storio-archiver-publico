@@ -164,7 +164,7 @@ primeira linha do docstring; o contrato entre os módulos está em [`arquitetura
 | `storio_archiver.web.routes.archive` | Ações da Gravação: iniciar, parar, dispensar o resultado, Processar Logado e agendador. |
 | `storio_archiver.web.routes.auth` | Entrada e saída: token da janela local, senha pela rede, sair e troca de idioma. |
 | `storio_archiver.web.routes.help` | Página Ajuda: manual no idioma da tela, novidades do CHANGELOG, dados do app e imagens do manual. |
-| `storio_archiver.web.routes.logs` | Log: histórico paginado do ingest.log, com filtro e busca, e o .zip para o suporte. |
+| `storio_archiver.web.routes.logs` | Log: histórico paginado do ingest.log, com filtro e busca, cópia do log inteiro e o .zip para o suporte. |
 | `storio_archiver.web.routes.monitor` | Monitor P5: página e JSON do rastreador, já mascarados; só existem com o modo debug ligado. |
 | `storio_archiver.web.routes.pages` | Páginas da Gravação (a página inicial) e da confirmação da gravação real. |
 | `storio_archiver.web.routes.scan` | Páginas e leituras da Varredura: tabela paginada, confirmação da inclusão, CSV e texto tabulado. |
@@ -2089,6 +2089,7 @@ Arquivo: `src/storio_archiver/services/log_service.py`
 | `LogService.__init__` | `def __init__(self, runtime: ServiceRuntime) -> None` | Guarda o runtime; não abre nenhum arquivo. |
 | `LogService.files` | `def files(self) -> list[dict[str, Any]]` | Lista o ingest.log (índice 0) e as cópias giradas: [{"index", "name", "size", "modified"}]. |
 | `LogService.history` | `def history(self, file_index: int=0, level: str='', query: str='', page: int=1) -> dict[str, Any]` | Devolve uma página de 500 linhas do arquivo escolhido, as mais novas primeiro; nunca levanta. |
+| `LogService.full_text` | `def full_text(self, file_index: int=0) -> str` | Devolve o arquivo de log escolhido inteiro, mascarado (o que o botão Copiar log copia). |
 | `LogService.support_zip` | `def support_zip(self, origin: str='') -> tuple[str, Path]` | Grava em disco o .zip de suporte (só o último fica) e devolve (nome sugerido, arquivo). |
 | `LogService._build_zip` | `def _build_zip(self, origin: str) -> tuple[str, Path]` | Monta o .zip de suporte (chamar com a trava). |
 
@@ -2876,7 +2877,7 @@ Arquivo: `src/storio_archiver/web/routes/help.py`
 
 ### `storio_archiver.web.routes.logs`
 
-Log: histórico paginado do ingest.log, com filtro e busca, e o .zip para o suporte.
+Log: histórico paginado do ingest.log, com filtro e busca, cópia do log inteiro e o .zip para o suporte.
 
 Arquivo: `src/storio_archiver/web/routes/logs.py`
 
@@ -2886,6 +2887,8 @@ Arquivo: `src/storio_archiver/web/routes/logs.py`
 | `level_options` | `def level_options(debug: bool) -> list[str]` | Lista os níveis que a tela oferece (TRACE só com o debug ligado). |
 | `log_page` | `def log_page(request: Request, access: Annotated[Access, Depends(VIEW)], arquivo: str='', nivel: str='', busca: str='', pagina: str='') -> Response` | Mostra o histórico do log: 500 linhas por página, as mais novas primeiro. |
 | `support_zip` | `def support_zip(request: Request) -> Response` | Entrega o .zip de suporte (logs mascarados, configuração mascarada e versão) como download. |
+| `log_text` | `def log_text(request: Request, access: Annotated[Access, Depends(VIEW)], arquivo: str='0') -> Response` | Entrega o ingest.log inteiro, mascarado, em texto (o que o botão Copiar log inteiro copia). |
+| `log_copy_page` | `def log_copy_page(request: Request, access: Annotated[Access, Depends(VIEW)], arquivo: str='0') -> Response` | Mostra o log inteiro num campo para copiar com Ctrl+C (sem JavaScript ou sem área de transferência). |
 
 ### `storio_archiver.web.routes.monitor`
 
@@ -3248,7 +3251,9 @@ Arquivo: `src/storio_archiver/web/throttle.py`
 | `GET` | `/health` | `storio_archiver.web.routes.api.health` | Diz que o servidor está de pé: só versão e identificador da execução, sem dados. |
 | `POST` | `/idioma` | `storio_archiver.web.routes.auth.change_language` | Grava o idioma escolhido e volta para a página de onde veio. |
 | `GET` | `/log` | `storio_archiver.web.routes.logs.log_page` | Mostra o histórico do log: 500 linhas por página, as mais novas primeiro. |
+| `GET` | `/log/copiar` | `storio_archiver.web.routes.logs.log_copy_page` | Mostra o log inteiro num campo para copiar com Ctrl+C (sem JavaScript ou sem área de transferência). |
 | `GET` | `/log/suporte.zip` | `storio_archiver.web.routes.logs.support_zip` | Entrega o .zip de suporte (logs mascarados, configuração mascarada e versão) como download. |
+| `GET` | `/log/texto.txt` | `storio_archiver.web.routes.logs.log_text` | Entrega o ingest.log inteiro, mascarado, em texto (o que o botão Copiar log inteiro copia). |
 | `GET` | `/monitor` | `storio_archiver.web.routes.monitor.monitor_page` | Mostra a página Monitor P5 com o que o rastreador viu até agora. |
 | `POST` | `/sair` | `storio_archiver.web.routes.auth.logout` | Encerra a sessão e volta para a entrada. |
 | `GET` | `/varredura` | `storio_archiver.web.routes.scan.scan_page` | Mostra a página Varredura com o resultado atual. |

@@ -731,6 +731,13 @@ All of them are in the data folder:
 When a file goes over `log_max_mb`, it becomes a numbered copy (`ingest.log.1` and so on) and the app
 starts a new one. `log_backups` copies are kept.
 
+### Copy the whole log
+
+The «Copy the whole log» button (on the Log page and at the top of the Recording console) copies the
+whole current `ingest.log`, with passwords already masked, so you can paste it wherever you need
+(Ctrl+V). Over the network without HTTPS, or when copying is not allowed, the app opens a page with
+the log in a box: select all and copy.
+
 ### Export for support
 
 Click «Export for support» (only on this computer). The app downloads a file named

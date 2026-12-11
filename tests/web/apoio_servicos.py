@@ -459,6 +459,7 @@ class FakeLogs(Recorder):
         self.folder = folder
         self.file_list: list[dict[str, Any]] = [{"index": 0, "name": "ingest.log", "size": 0, "modified": ""}]
         self.page: dict[str, Any] = {"lines": [], "page": 1, "pages": 1, "total": 0}
+        self.text = "linha 1 do log\nlinha 2 do log\n"
 
     def files(self) -> list[dict[str, Any]]:
         """Devolve os arquivos de log (só nomes)."""
@@ -469,6 +470,11 @@ class FakeLogs(Recorder):
         self.calls.append(("history", (file_index, level, query, page), {}))
         data = copy.deepcopy(self.page)
         return {"file_index": file_index, "level": level, "query": query, **data}
+
+    def full_text(self, file_index: int = 0) -> str:
+        """Anota o pedido e devolve o texto configurado do log inteiro."""
+        self.calls.append(("full_text", (file_index,), {}))
+        return self.text
 
     def support_zip(self, origin: str = "") -> tuple[str, Path]:
         """Grava um .zip mínimo e devolve (nome sugerido, arquivo)."""

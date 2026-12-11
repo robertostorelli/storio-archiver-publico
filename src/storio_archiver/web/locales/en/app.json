@@ -285,5 +285,8 @@
   "O Storio-Archiver vai fechar neste computador.": "Storio-Archiver will close on this computer.",
   "Encerrado": "Closed",
   "O Storio-Archiver foi encerrado.": "Storio-Archiver was closed.",
-  "Você já pode fechar esta janela.": "You can close this window now."
+  "Você já pode fechar esta janela.": "You can close this window now.",
+  "Copiar log inteiro": "Copy the whole log",
+  "Log copiado. Cole onde precisar (Ctrl+V).": "Log copied. Paste it wherever you need (Ctrl+V).",
+  "Voltar para o Log": "Back to the Log"
 }

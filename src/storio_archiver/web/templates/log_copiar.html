@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_pagina.html" import raiz, cabecalho with context %}
+{% block titulo %}{{ t("Copiar log inteiro") }}{% endblock %}
+{% block conteudo %}
+<div class="bento pagina-solo" id="pagina" {{ raiz("log") }}>
+  {{ cabecalho(t("Copiar log inteiro"), t("Selecione tudo e copie (Ctrl+C)."), "") }}
+  <div class="area-avisos">{% include "_avisos.html" %}</div>
+  <section class="area-conteudo painel" aria-labelledby="copiar-log-titulo">
+    <header class="painel-topo"><h2 id="copiar-log-titulo">{{ t("Arquivo ingest.log") }}</h2></header>
+    <div class="painel-corpo">
+      <label class="sr-only" for="log-texto">{{ t("Arquivo ingest.log") }}</label>
+      <textarea class="area-texto mono" id="log-texto" rows="20" readonly autofocus>{{ texto_log }}</textarea>
+      <div class="botoes linha-acoes"><a class="botao" href="/log">{{ t("Voltar para o Log") }}</a></div>
+    </div>
+  </section>
+</div>
+{% endblock %}

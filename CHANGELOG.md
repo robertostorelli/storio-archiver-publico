@@ -15,10 +15,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+Nada ainda depois da 3.0.0-rc.4.
+
+## [3.0.0-rc.4] - 2026-12-11
+
 ### Adicionado
 
-- Cada versão marcada (tag `v*`) publica os pacotes de Windows e Mac na página **Releases** do
-  GitHub, com as notas do CHANGELOG: link fixo, sem prazo e sem zip dentro de zip.
+- Botão **Copiar log inteiro** na página Log e no console da Gravação: copia o `ingest.log` atual
+  inteiro, mascarado, para colar onde precisar. Sem área de transferência, abre uma página com o log
+  num campo para selecionar e copiar.
+- Cada versão publicada sai na página **Releases** do GitHub, com os pacotes de Windows e Mac e as
+  notas do CHANGELOG: link fixo, sem prazo e sem zip dentro de zip.
 
 ## [3.0.0-rc.3] - 2026-12-08
 

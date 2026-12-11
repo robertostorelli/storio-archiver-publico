@@ -66,6 +66,8 @@
         <span class="etiqueta atencao console-novas" id="console-novas" hidden data-t-novas="{{ t('{n} linhas novas') }}" data-t-nova="{{ t('1 linha nova') }}"></span>
         <button type="button" class="botao pequeno so-com-js" data-pausa="#console-rolagem" aria-pressed="false"
                 data-t-pausar="{{ t('Pausar') }}" data-t-continuar="{{ t('Continuar') }}">{{ icone("pausa") }}{{ icone("play") }}<span class="pausa-rotulo">{{ t("Pausar") }}</span></button>
+        <a class="botao pequeno" href="/log/copiar" data-copiar-de="/log/texto.txt" data-copiar-aviso="console-copiado">{{ t("Copiar log inteiro") }}</a>
+        <span class="painel-nota" id="console-copiado" role="status" data-t-copiado="{{ t('Log copiado. Cole onde precisar (Ctrl+V).') }}"></span>
       </div>
     </header>
     <div class="console-janela">

@@ -328,3 +328,15 @@ def preso(path: Path, locked: Path, real: Any, missing_ok: bool = False) -> None
     if path == locked:
         raise PermissionError("arquivo em uso por outro processo")
     real(path, missing_ok=missing_ok)
+
+
+def test_log_inteiro_vem_completo_na_ordem_do_arquivo(tmp_path: Path) -> None:
+    """O Copiar log inteiro leva o arquivo todo, na ordem em que foi gravado, mascarado."""
+    runtime, service = com_log(tmp_path, total=1203)
+    texto = service.full_text()
+    linhas = texto.splitlines()
+    assert len(linhas) == 1203 and linhas[0] == linha(0, NIVEIS[0])
+    assert linhas[-1] == linha(1202, NIVEIS[1202 % 5])
+    assert service.full_text(99) == texto  # índice fora do intervalo vale o arquivo mais próximo
+    runtime.paths.ingest_log.unlink()
+    assert service.full_text() == ""

@@ -37,7 +37,9 @@
         </div>
         <div class="botoes linha-acoes">
           <button type="submit" class="botao primario">{{ t("Filtrar") }}</button>
+          <a class="botao" href="/log/copiar" data-copiar-de="/log/texto.txt" data-copiar-aviso="log-copiado">{{ t("Copiar log inteiro") }}</a>
           {% if acesso.is_local %}<a class="botao" href="/log/suporte.zip" download>{{ t("Exportar para suporte") }}</a>{% endif %}
+          <span id="log-copiado" role="status" data-t-copiado="{{ t('Log copiado. Cole onde precisar (Ctrl+V).') }}"></span>
         </div>
       </form>
     </div>

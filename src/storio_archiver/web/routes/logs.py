@@ -1,4 +1,4 @@
-"""Log: histórico paginado do ingest.log, com filtro e busca, e o .zip para o suporte."""
+"""Log: histórico paginado do ingest.log, com filtro e busca, cópia do log inteiro e o .zip para o suporte."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 
 from storio_archiver.services.settings_log_revert import default_level
 from storio_archiver.web import i18n
@@ -90,3 +90,17 @@ def support_zip(request: Request) -> Response:
     """Entrega o .zip de suporte (logs mascarados, configuração mascarada e versão) como download."""
     name, path = context_of(request).runtime.services.logs.support_zip(ORIGIN_LOCAL)
     return FileResponse(path, media_type="application/zip", filename=name)
+
+
+@router.get("/log/texto.txt")
+def log_text(request: Request, access: Annotated[Access, Depends(VIEW)], arquivo: str = "0") -> Response:
+    """Entrega o ingest.log inteiro, mascarado, em texto (o que o botão Copiar log inteiro copia)."""
+    text = context_of(request).runtime.services.logs.full_text(as_int(arquivo, 0))
+    return PlainTextResponse(text, media_type="text/plain; charset=utf-8")
+
+
+@router.get("/log/copiar")
+def log_copy_page(request: Request, access: Annotated[Access, Depends(VIEW)], arquivo: str = "0") -> Response:
+    """Mostra o log inteiro num campo para copiar com Ctrl+C (sem JavaScript ou sem área de transferência)."""
+    text = context_of(request).runtime.services.logs.full_text(as_int(arquivo, 0))
+    return show(request, access, "log_copiar.html", pagina="log", texto_log=text)
