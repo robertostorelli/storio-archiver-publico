@@ -19,6 +19,7 @@ ZIP_TIME_FORMAT = "%Y%m%d-%H%M%S"
 LOGS_FOLDER = "logs"
 JSONL_NAME = "storio-archiver.jsonl"
 TRANSCRIPT_NAME = "p5-transcricao.log"
+CRASH_NAME = "falhas.log"  # pilha das threads numa queda nativa (app/diagnostics.py)
 CONFIG_ENTRY = "configuracao.txt"
 VERSION_ENTRY = "versao.txt"
 
@@ -46,10 +47,10 @@ def family(current: Path) -> list[Path]:
 
 
 def log_entries(ingest_log: Path, logs_dir: Path) -> Iterator[tuple[str, Path]]:
-    """Devolve (nome dentro do zip, arquivo) dos três logs; nada além deles entra."""
+    """Devolve (nome dentro do zip, arquivo) dos três logs e do falhas.log; nada além deles entra."""
     for path in family(ingest_log):
         yield path.name, path
-    for name in (JSONL_NAME, TRANSCRIPT_NAME):
+    for name in (JSONL_NAME, TRANSCRIPT_NAME, CRASH_NAME):
         for path in family(logs_dir / name):
             yield f"{LOGS_FOLDER}/{path.name}", path
 

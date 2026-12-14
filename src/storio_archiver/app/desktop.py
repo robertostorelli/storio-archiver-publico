@@ -22,6 +22,7 @@ CONFIRM_THREAD = "storio-janela-confirmar"
 # Pastas do pacote com DLLs .NET que a janela carrega no Windows (pywebview -> pythonnet -> clr_loader).
 DOTNET_FOLDERS = ("pythonnet", "clr_loader", "webview")
 ZONE_STREAM = ":Zone.Identifier"
+WINDOW_EVENTS = ("shown", "loaded", "minimized", "restored", "closed")
 
 
 def unblock_bundle() -> int:
@@ -154,6 +155,29 @@ class QuitWatcher:
             return
 
 
+class WindowEventLog:
+    """Registra um evento da janela (mostrada, carregada, minimizada, restaurada, fechada) no log."""
+
+    def __init__(self, event: str) -> None:
+        """Guarda o nome do evento."""
+        self._event = event
+
+    def __call__(self) -> None:
+        """Grava a linha do evento; nunca levanta (não pode derrubar a janela)."""
+        try:
+            get_logger("app").debug("Evento da janela.", f"evento={self._event}", code="APP-WINDOW")
+        except Exception:
+            return
+
+
+def log_window_events(window: Any) -> None:
+    """Liga o registro dos eventos da janela que ajudam a entender uma queda ou travamento."""
+    for name in WINDOW_EVENTS:
+        event = getattr(window.events, name, None)
+        if event is not None:
+            event += WindowEventLog(name)
+
+
 def open_window(
     url: str,
     title: str,
@@ -176,6 +200,7 @@ def open_window(
         text_select=True,
     )
     window.events.closing += ClosingHandler(window, on_closing, confirm_url)
+    log_window_events(window)
     watcher = QuitWatcher(window, quit) if quit is not None else None
     if watcher is not None:
         watcher.start()
@@ -184,6 +209,7 @@ def open_window(
             webview.start(gui="edgechromium")
         else:
             webview.start()
+        get_logger("app").debug("Laço da janela terminou.", "webview.start voltou", code="APP-WINDOW")
     finally:
         if watcher is not None:
             watcher.stop()

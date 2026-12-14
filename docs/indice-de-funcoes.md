@@ -20,6 +20,7 @@ primeira linha do docstring; o contrato entre os módulos está em [`arquitetura
 | `storio_archiver.app.cli_modes` | Modos de linha de comando --cli e --scan: a mesma precedência e os mesmos passos de main.py:422-520. |
 | `storio_archiver.app.cli_output` | Saída do terminal dos modos --cli e --scan: as linhas do cli_callback do legado e a tabela da varredura. |
 | `storio_archiver.app.desktop` | Janela própria do app (pywebview). Único módulo que importa o pywebview. |
+| `storio_archiver.app.diagnostics` | Diagnóstico de quedas: falha nativa, exceção sem tratamento, sessão que não fechou e sinal de vida. |
 | `storio_archiver.app.factories` | Fábricas reais do app, a partir do runtime: leitor da planilha, cliente P5, leitura local e varredura. |
 | `storio_archiver.app.heartbeat` | Batimento do servidor: publica a hora a cada segundo para as telas mostrarem que estão ao vivo. |
 | `storio_archiver.app.instance` | Instância única por pasta de dados: trava de arquivo do sistema e ficha de quem está aberto. |
@@ -352,7 +353,36 @@ Arquivo: `src/storio_archiver/app/desktop.py`
 | `QuitWatcher.stop` | `def stop(self) -> None` | Encerra a vigia (a janela já fechou por outro caminho). |
 | `QuitWatcher.join` | `def join(self, timeout: float \| None=None) -> bool` | Espera a thread da vigia; devolve True se ela terminou. |
 | `QuitWatcher._run` | `def _run(self) -> None` | Espera o pedido em laço; quando chega, dá tempo à resposta e destrói a janela. |
+| `WindowEventLog` | `class WindowEventLog` | Registra um evento da janela (mostrada, carregada, minimizada, restaurada, fechada) no log. |
+| `WindowEventLog.__init__` | `def __init__(self, event: str) -> None` | Guarda o nome do evento. |
+| `WindowEventLog.__call__` | `def __call__(self) -> None` | Grava a linha do evento; nunca levanta (não pode derrubar a janela). |
+| `log_window_events` | `def log_window_events(window: Any) -> None` | Liga o registro dos eventos da janela que ajudam a entender uma queda ou travamento. |
 | `open_window` | `def open_window(url: str, title: str, on_closing: Callable[[], bool], quit: StopToken \| None=None, confirm_url: str='') -> None` | Abre a janela e só volta quando ela é fechada; `on_closing` devolve False para manter aberta. |
+
+### `storio_archiver.app.diagnostics`
+
+Diagnóstico de quedas: falha nativa, exceção sem tratamento, sessão que não fechou e sinal de vida.
+
+Arquivo: `src/storio_archiver/app/diagnostics.py`
+
+| Nome | Assinatura | Resumo |
+|---|---|---|
+| `MemoryCounters` | `class MemoryCounters(ctypes.Structure)` | PROCESS_MEMORY_COUNTERS do Windows (DWORD é c_ulong lá). |
+| `Diagnostics` | `class Diagnostics` | Liga a captura de quedas ao abrir e desliga ao fechar; avisa se a sessão anterior caiu. |
+| `Diagnostics.__init__` | `def __init__(self, logs_dir: Path, version: str, mode: str) -> None` | Guarda onde gravar; não liga nada ainda. |
+| `Diagnostics.start` | `def start(self) -> None` | Conta o que sobrou da sessão anterior, marca esta como aberta e liga as capturas. |
+| `Diagnostics.stop` | `def stop(self) -> None` | Encerramento normal: para o sinal de vida, desliga a captura e apaga a marca de sessão aberta. |
+| `Diagnostics._alive_loop` | `def _alive_loop(self) -> None` | A cada 5 minutos registra que o app segue vivo (assim se sabe quando ele parou). |
+| `write_marker` | `def write_marker(logs_dir: Path, version: str, mode: str) -> None` | Grava a marca de sessão aberta com pid, hora de início e o tamanho atual do falhas.log. |
+| `report_previous_session` | `def report_previous_session(logs_dir: Path) -> bool` | Se a marca da sessão anterior sobrou, registra que ela não fechou direito; True nesse caso. |
+| `read_json` | `def read_json(path: Path) -> dict[str, Any] \| None` | Lê um JSON pequeno; None se não existir ou estiver ilegível. |
+| `last_record_time` | `def last_record_time(jsonl: Path) -> str` | Hora do último registro do JSONL (lê só o fim do arquivo); "?" se não der. |
+| `crash_since` | `def crash_since(crash: Path, offset: int) -> str` | O que o faulthandler gravou depois do offset (o fim, se for longo); vazio se nada. |
+| `log_uncaught` | `def log_uncaught(kind: type[BaseException], value: BaseException, traceback: Any) -> None` | Exceção que escapou da thread principal: vai para o log com a pilha antes de o app cair. |
+| `log_thread_uncaught` | `def log_thread_uncaught(args: threading.ExceptHookArgs) -> None` | Exceção que escapou de uma thread: vai para o log com o nome da thread e a pilha. |
+| `log_alive` | `def log_alive(uptime: float) -> None` | Registra o sinal de vida: tempo aberto, threads vivas e memória do processo. |
+| `memory_mb` | `def memory_mb() -> str` | Memória em uso pelo processo, em MB ("?" se o sistema não disser). |
+| `windows_memory_mb` | `def windows_memory_mb() -> str` | Memória em uso no Windows (WorkingSetSize, pela API do sistema). |
 
 ### `storio_archiver.app.factories`
 
@@ -414,7 +444,7 @@ Arquivo: `src/storio_archiver/app/interface.py`
 | Nome | Assinatura | Resumo |
 |---|---|---|
 | `run_interface` | `def run_interface(args: argparse.Namespace, raw: list[str], emit: Emit) -> int` | Abre a interface (janela ou servidor), garantindo uma instância só por pasta de dados. |
-| `close_interface` | `def close_interface(runtime: Runtime, handles: list[ServerHandle], lock: InstanceLock) -> None` | Encerra na ordem: escutas, serviços (se chegaram a existir), trava de instância e runtime. |
+| `close_interface` | `def close_interface(runtime: Runtime, handles: list[ServerHandle], lock: InstanceLock, diagnostics: Diagnostics \| None=None) -> None` | Encerra na ordem: escutas, serviços (se chegaram a existir), trava, diagnóstico e runtime. |
 | `stop_handle` | `def stop_handle(handle: ServerHandle) -> None` | Derruba uma escuta; falha fica no log e não impede as outras nem o encerramento dos serviços. |
 | `start_web` | `def start_web(runtime: Runtime, port: int \| None) -> list[ServerHandle]` | Sobe as escutas (a 1ª é sempre a local, em HTTP) e informa aos serviços as portas reais. |
 | `start_https` | `def start_https(runtime: Runtime, port: int) -> list[ServerHandle]` | Sobe a escuta da rede em HTTPS; sem certificado ela não sobe (a rede nunca fica em HTTP por engano). |
@@ -2104,7 +2134,7 @@ Arquivo: `src/storio_archiver/services/log_support.py`
 | `zip_name` | `def zip_name(now: datetime) -> str` | Monta o nome do arquivo: storio-archiver-suporte-AAAAMMDD-HHMMSS.zip. |
 | `rotated` | `def rotated(base: str, name: str) -> bool` | Diz se `name` é uma cópia girada de `base` ("ingest.log.3"). |
 | `family` | `def family(current: Path) -> list[Path]` | Lista um arquivo de log e as cópias giradas dele (só arquivos comuns, com o nome exato). |
-| `log_entries` | `def log_entries(ingest_log: Path, logs_dir: Path) -> Iterator[tuple[str, Path]]` | Devolve (nome dentro do zip, arquivo) dos três logs; nada além deles entra. |
+| `log_entries` | `def log_entries(ingest_log: Path, logs_dir: Path) -> Iterator[tuple[str, Path]]` | Devolve (nome dentro do zip, arquivo) dos três logs e do falhas.log; nada além deles entra. |
 | `clear_old` | `def clear_old(folder: Path) -> None` | Apaga os .zip antigos (e restos de uma exportação interrompida) da pasta de suporte. |
 | `add_log` | `def add_log(archive: zipfile.ZipFile, entry: str, path: Path, redact: Redact) -> bool` | Copia um log para dentro do zip linha a linha, mascarando cada uma; arquivo ilegível fica de fora. |
 | `config_text` | `def config_text(masked: dict[str, Any], redact: Redact) -> str` | Escreve a configuração mascarada, uma chave por linha, em ordem alfabética. |
@@ -3493,6 +3523,11 @@ Eventos do fluxo de gravação (vão dentro do `FLOW`, no campo `event`):
 | `APP-START` | `INFO` | O app foi aberto. |
 | `APP-STOP` | `INFO` | O app foi encerrado. |
 | `APP-ERROR` | `ERROR` | Erro inesperado no app. |
+| `APP-UNCAUGHT` | `CRITICAL` | Exceção sem tratamento (o app pode ter caído). |
+| `APP-PREV-UNCLEAN` | `WARNING` | A sessão anterior não terminou normalmente (queda, fechamento forçado ou desligamento). |
+| `APP-PREV-CRASH` | `ERROR` | Falha nativa registrada na sessão anterior. |
+| `APP-ALIVE` | `DEBUG` | Sinal de vida do app (a cada 5 minutos). |
+| `APP-WINDOW` | `DEBUG` | Evento da janela própria. |
 | `APP-INSTANCE-BUSY` | `WARNING` | Já existe uma instância aberta para esta pasta de dados. |
 | `CONFIG-LOADED` | `INFO` | Configuração lida. |
 | `CONFIG-MISSING` | `WARNING` | O arquivo config.ini não foi encontrado. |

@@ -11,6 +11,7 @@ from typing import Any
 
 from storio_archiver.app.bootstrap import Runtime, build_runtime, shutdown_runtime
 from storio_archiver.app.desktop import CloseGuard, open_window, webview_available
+from storio_archiver.app.diagnostics import Diagnostics
 from storio_archiver.app.instance import InstanceLock
 from storio_archiver.app.wiring import build_services
 from storio_archiver.core.paths import build_paths, ensure_dirs
@@ -42,6 +43,8 @@ def run_interface(args: argparse.Namespace, raw: list[str], emit: Emit) -> int:
     if not lock.acquire():
         return attach_to_running(lock, mode, args.no_browser, emit)
     runtime = build_runtime(mode, args.data_dir, console=args.server, argv=raw)
+    diagnostics = Diagnostics(runtime.paths.logs_dir, runtime.version, runtime.mode)
+    diagnostics.start()
     handles: list[ServerHandle] = []
     try:
         build_services(runtime)
@@ -59,11 +62,13 @@ def run_interface(args: argparse.Namespace, raw: list[str], emit: Emit) -> int:
         emit(f"Não foi possível abrir o {APP_TITLE}: {exc}")
         return EXIT_ERROR
     finally:
-        close_interface(runtime, handles, lock)
+        close_interface(runtime, handles, lock, diagnostics)
 
 
-def close_interface(runtime: Runtime, handles: list[ServerHandle], lock: InstanceLock) -> None:
-    """Encerra na ordem: escutas, serviços (se chegaram a existir), trava de instância e runtime."""
+def close_interface(
+    runtime: Runtime, handles: list[ServerHandle], lock: InstanceLock, diagnostics: Diagnostics | None = None
+) -> None:
+    """Encerra na ordem: escutas, serviços (se chegaram a existir), trava, diagnóstico e runtime."""
     try:
         for handle in handles:
             stop_handle(handle)
@@ -71,6 +76,8 @@ def close_interface(runtime: Runtime, handles: list[ServerHandle], lock: Instanc
             runtime.services.shutdown()
     finally:
         lock.release()
+        if diagnostics is not None:
+            diagnostics.stop()  # só num encerramento normal a marca de sessão aberta é apagada
         shutdown_runtime(runtime)
 
 

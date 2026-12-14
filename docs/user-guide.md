@@ -727,6 +727,13 @@ All of them are in the data folder:
 | `ingest.log` | The main log, with the same line format as Bufalos: `dd-mm-aaaa - hh-mm-ss -> [NÍVEL] mensagem \| [DEV: detalhes]` (day-month-year, time, level, message, details). |
 | `logs/storio-archiver.jsonl` | The same events, one per line, in JSON, with more fields. It is for support. |
 | `logs/p5-transcricao.log` | Each batch of commands sent to P5 and its answer, with the passwords masked. |
+| `logs/falhas.log` | Only gets content if the app crashes because of an internal system fault: the stack of every thread at the moment of the crash. |
+
+If the app closes without going through «Quit» (crash, forced close, power loss), the next start logs
+the warning «A sessão anterior não terminou normalmente» (the previous session did not end normally),
+with the time of the last record and, if any, the fault from `falhas.log`. While the app is open, every
+5 minutes it writes «App ativo» (threads and memory), which shows until when it was working. «Export
+for support» includes `falhas.log`.
 
 When a file goes over `log_max_mb`, it becomes a numbered copy (`ingest.log.1` and so on) and the app
 starts a new one. `log_backups` copies are kept.

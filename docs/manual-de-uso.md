@@ -715,6 +715,13 @@ Todos ficam na pasta de dados:
 | `ingest.log` | O log principal, no mesmo formato de linha do Bufalos: `dd-mm-aaaa - hh-mm-ss -> [NÍVEL] mensagem \| [DEV: detalhes]`. |
 | `logs/storio-archiver.jsonl` | Os mesmos eventos, um por linha, em JSON, com mais campos. Serve para o suporte. |
 | `logs/p5-transcricao.log` | Cada lote de comandos enviado ao P5 e a resposta dele, com as senhas mascaradas. |
+| `logs/falhas.log` | Só ganha conteúdo se o app cair por uma falha interna do sistema: a pilha de todas as threads no momento da queda. |
+
+Se o app fechar sem passar por «Encerrar» (queda, fechamento forçado, falta de energia), a abertura
+seguinte registra o aviso «A sessão anterior não terminou normalmente», com a hora do último registro e,
+se houver, a falha do `falhas.log`. Enquanto o app está aberto, a cada 5 minutos ele grava «App ativo»
+(threads e memória), o que mostra até quando ele estava funcionando. O «Exportar para suporte» leva o
+`falhas.log` junto.
 
 Quando um arquivo passa de `log_max_mb`, ele vira uma cópia numerada (`ingest.log.1` e assim por
 diante) e o app começa outro. Ficam `log_backups` cópias.

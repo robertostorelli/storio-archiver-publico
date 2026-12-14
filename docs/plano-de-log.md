@@ -370,6 +370,7 @@ registra o nível do log que voltou ao padrão no prazo escolhido. O `WEB-ACTION
 <!-- catalogo:inicio (gerado de logs/codes.py; não edite à mão) -->
 | Código | Nível | O que registra |
 |---|---|---|
+| `APP-ALIVE` | DEBUG | Sinal de vida do app (a cada 5 minutos). |
 | `APP-CLOSE-ASKED` | INFO | Fechar a janela com gravação pediu confirmação. |
 | `APP-CLOSE-WITH-FLOW` | WARNING | App encerrado com gravação em andamento. |
 | `APP-ERROR` | ERROR | Erro inesperado no app. |
@@ -379,8 +380,12 @@ registra o nível do log que voltou ao padrão no prazo escolhido. O `WEB-ACTION
 | `APP-FACTORY-SCANNER` | DEBUG | Varredura criada. |
 | `APP-FACTORY-WRITER` | DEBUG | Cliente P5 criado. |
 | `APP-INSTANCE-BUSY` | WARNING | Já existe uma instância aberta para esta pasta de dados. |
+| `APP-PREV-CRASH` | ERROR | Falha nativa registrada na sessão anterior. |
+| `APP-PREV-UNCLEAN` | WARNING | A sessão anterior não terminou normalmente (queda, fechamento forçado ou desligamento). |
 | `APP-START` | INFO | O app foi aberto. |
 | `APP-STOP` | INFO | O app foi encerrado. |
+| `APP-UNCAUGHT` | CRITICAL | Exceção sem tratamento (o app pode ter caído). |
+| `APP-WINDOW` | DEBUG | Evento da janela própria. |
 | `CLI-END` | DEBUG | Modo de terminal encerrado. |
 | `CLI-ERROR` | ERROR | Erro inesperado na linha de comando. |
 | `CLI-FLOW` | DEBUG | Etapa: fluxo de gravação pela CLI. |

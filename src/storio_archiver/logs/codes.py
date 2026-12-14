@@ -30,6 +30,25 @@ CODES: dict[str, CodeInfo] = {
     "APP-START": _info("INFO", "O app foi aberto.", "The app started."),
     "APP-STOP": _info("INFO", "O app foi encerrado.", "The app stopped."),
     "APP-ERROR": _info("ERROR", "Erro inesperado no app.", "Unexpected app error."),
+    "APP-UNCAUGHT": _info(
+        "CRITICAL",
+        "Exceção sem tratamento (o app pode ter caído).",
+        "Unhandled exception (the app may have crashed).",
+    ),
+    "APP-PREV-UNCLEAN": _info(
+        "WARNING",
+        "A sessão anterior não terminou normalmente (queda, fechamento forçado ou desligamento).",
+        "The previous session did not end normally (crash, forced close or shutdown).",
+    ),
+    "APP-PREV-CRASH": _info(
+        "ERROR",
+        "Falha nativa registrada na sessão anterior.",
+        "Native crash recorded in the previous session.",
+    ),
+    "APP-ALIVE": _info(
+        "DEBUG", "Sinal de vida do app (a cada 5 minutos).", "App alive signal (every 5 minutes)."
+    ),
+    "APP-WINDOW": _info("DEBUG", "Evento da janela própria.", "App window event."),
     "APP-INSTANCE-BUSY": _info(
         "WARNING",
         "Já existe uma instância aberta para esta pasta de dados.",

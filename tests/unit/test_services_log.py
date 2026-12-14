@@ -340,3 +340,13 @@ def test_log_inteiro_vem_completo_na_ordem_do_arquivo(tmp_path: Path) -> None:
     assert service.full_text(99) == texto  # índice fora do intervalo vale o arquivo mais próximo
     runtime.paths.ingest_log.unlink()
     assert service.full_text() == ""
+
+
+def test_zip_de_suporte_leva_o_falhas_log(tmp_path: Path) -> None:
+    """A pilha de uma queda nativa (logs/falhas.log) vai junto no .zip de suporte."""
+    runtime = preparar_suporte(tmp_path)
+    gravar(runtime.paths.logs_dir / "falhas.log", ["Windows fatal exception: access violation"])
+    _name, path = LogService(runtime).support_zip(origin="janela")
+    with zipfile.ZipFile(path) as archive:
+        assert "logs/falhas.log" in archive.namelist()
+        assert "access violation" in archive.read("logs/falhas.log").decode("utf-8")

@@ -15,7 +15,19 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
-Nada ainda depois da 3.0.0-rc.4.
+Nada ainda depois da 3.0.0-rc.5.
+
+## [3.0.0-rc.5] - 2026-12-14
+
+### Adicionado
+
+- **Diagnóstico de quedas**: se o app cair por uma falha interna do sistema, a pilha de todas as
+  threads fica em `logs/falhas.log`; exceções sem tratamento vão para o log como CRITICAL, com a pilha.
+- Na abertura seguinte a uma queda (ou fechamento forçado), o log avisa que **a sessão anterior não
+  terminou normalmente**, com a hora do último registro e a falha, se houver.
+- **Sinal de vida** a cada 5 minutos no log (tempo aberto, threads e memória) e registro dos eventos da
+  janela própria (mostrada, carregada, minimizada, restaurada, fechada).
+- O `.zip` de suporte leva o `falhas.log`.
 
 ## [3.0.0-rc.4] - 2026-12-11
 
