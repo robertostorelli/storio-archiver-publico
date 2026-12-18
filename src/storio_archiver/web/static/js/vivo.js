@@ -1,11 +1,11 @@
-// Ao vivo: aplica o retrato do app (o "app" de /api/state e dos eventos FLOW, SCAN, SETTINGS e
-// WARNINGS) nos elementos marcados com data-* (contrato do item 7.1). Não conhece chave nenhuma
+// Ao vivo: aplica o retrato do app (o "app" de /api/state e dos eventos FLOW, SCAN, SETTINGS,
+// WARNINGS e SCHEDULE) nos elementos marcados com data-* (contrato do item 7.1). Não conhece chave nenhuma
 // dos retratos por nome: só segue os caminhos escritos no HTML.
 import { anunciar } from './anuncio.js';
 import { ClienteEventos, ligarTentarAgora, vigiarConexao } from './eventos.js';
 import { carregarTextos, formatarDataHora, textoDe } from './textos.js';
 
-const PARTES = { FLOW: 'flow', SCAN: 'scan', SETTINGS: 'settings', WARNINGS: 'warnings' };
+const PARTES = { FLOW: 'flow', SCAN: 'scan', SETTINGS: 'settings', WARNINGS: 'warnings', SCHEDULE: 'schedule' };
 const ATRIBUTOS = [
   'data-texto', 'data-valor', 'data-anel', 'data-mostra', 'data-esconde', 'data-mostra-igual',
   'data-liga', 'data-desliga', 'data-marcado', 'data-campo', 'data-estado', 'data-passos', 'data-recarrega',
@@ -180,7 +180,7 @@ function aplicarValor(elemento, atributo, valor) {
     case 'data-esconde': elemento.hidden = verdadeiro(valor); break;
     case 'data-liga': elemento.disabled = !verdadeiro(valor); break;
     case 'data-desliga': elemento.disabled = verdadeiro(valor); break;
-    case 'data-marcado': if (!focado) elemento.checked = verdadeiro(valor); break;
+    case 'data-marcado': if (!focado && elemento.dataset.alterado !== '1') elemento.checked = verdadeiro(valor); break;
     case 'data-campo': if (!focado && elemento.dataset.alterado !== '1') elemento.value = comoTexto(valor); break;
     case 'data-estado': elemento.setAttribute('data-estado-valor', comoTexto(valor)); break;
     case 'data-recarrega':
@@ -279,6 +279,7 @@ export function ligarAoVivo({ pagina, aoLog, aoLimpar, aoAplicar, runNo = '' }) 
     aoLimpar: () => aoLimpar?.(),
     aoReiniciar: reiniciar,
   });
+  cliente.aplicarApp = aplicar; // quem precisa aplicar um retrato lido à parte (ex.: o minuto do agendador)
   cliente.iniciar();
   ligarTentarAgora(cliente);
   window.addEventListener('pagehide', () => cliente.parar());

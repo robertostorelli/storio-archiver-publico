@@ -3790,3 +3790,53 @@ Depois do M3 nenhuma linha fica `pendente M3`; o que sobra para o M4 é document
   ou o catálogo alongado em 35 % do roteiro) não criar rolagem lateral no celular. Teste:
   `w/test_web_css.py::test_aviso_quebra_palavra_longa`.
 - Nenhuma outra assinatura dos itens 1 a 11 mudou.
+
+## Agendador pela tela (3.0.0-rc.6)
+
+O agendador é só configuração: quem grava é o fluxo live **armado** (rodando e esperando a janela em
+`archive.schedule.wait_for_window`). Até a rc.5 o fluxo só era armado na abertura (`auto_start`) ou por
+«Iniciar gravação real»; ligar a caixa não armava nada (logs de 17/12 e 18/12) e desmarcar a caixa com o
+fluxo esperando liberava o job real sem aviso (08/12). `archive/`, `p5/` e `sheets/` não mudaram.
+
+```python
+# services/schedule_status.py (função pura; usa archive.schedule.window_rule, a mesma regra do fluxo)
+def schedule_status(flow: dict, settings: dict, now: datetime) -> dict
+    # {"state", "summary", "button", "enabled", "inside", "overnight", "waiting", "start", "end",
+    #  "next_day", "minutes_left", "text", "window_text", "segments", "now_minute"}
+    # state: off | off_running | unarmed | unarmed_inside | armed | recording | finishing | watching |
+    #        retry | stopping;  summary: off | unarmed | armed | running | stopping
+    # button: plain | program | inside;  waiting = state == "armed" (fluxo esperando fora da janela)
+
+# services/schedule_service.py
+@dataclass(frozen=True)
+class ScheduleRequest: enabled, start, end, choice="salvar", origin="", interactive=False,
+                       confirmed=False, aware_read_only=False
+class ScheduleService:
+    def __init__(self, runtime, archive, settings, watch) -> None
+    def status(self) -> dict                    # schedule_status com os retratos e a hora de agora
+    def attach(self) -> None / detach(self)     # FLOW ou SETTINGS no barramento -> publica "SCHEDULE"
+    def save(self, request: ScheduleRequest) -> str
+        # ask_arm | ask_disable | armed | saved_only | cancelled | run_now | saved_running |
+        # confirm_read_only | busy | saved | unchanged | invalid | no_config | write_failed
+    def arm(self, request) -> str               # archive.start("live", origem da tela, auto=False)
+    def stop(self, origin) -> str               # "cancelled" na espera; senão o código do archive
+```
+
+- `Services.schedule` (montado em `app/wiring.py`) e a parte `schedule` do retrato único
+  (`Services.snapshot()`, calculada com os retratos de fluxo e configurações já lidos). O evento
+  `SCHEDULE` (tópico `state`) leva `{"schedule": ...}`; `web/state_texts.py` põe `i18n` nele
+  (`schedule.text.*` e `schedule.window.*` em `services/text_codes.py`).
+- Regras de `save`: horário torto → `save_scheduler` (invalid, sem perguntar). Ligado e nada rodando →
+  `ask_arm` até vir `programar` confirmado (salva e arma) ou `so_salvar` (salva). Desligar com
+  `waiting` → `ask_disable` até vir `cancelar_programacao` (pede a parada **antes** de desligar a caixa,
+  senão a espera seguiria para a gravação) ou `gravar_agora` confirmado (com PEND-03 exige o aviso extra).
+  Desligar com o fluxo rodando fora da espera → `saved_running`.
+- Rotas (`web/routes/archive_schedule.py`): `POST /gravacao/agendador` (campos `acao`, `ativo`, `inicio`,
+  `fim`, `confirmado`, `ciente_somente_leitura`) e `GET /gravacao/agendador/confirmar?tipo=programar|desligar`
+  (confirmação sem JS; papel de controle). `POST /gravacao/parar` passa por `schedule.stop`.
+  `POST /gravacao/iniciar` não grava mais o horário quando há fluxo rodando.
+- Tela: `_gravacao_agendador.html` (frase, formulário único), `_agendador_linha.html` (SVG de 24 h só com
+  atributos), `_agendador_dialogos.html` e `agendador_confirmar.html`; `static/js/agendador.js` (diálogos,
+  atalhos, linha do tempo e `/api/state` a cada minuto); `components/agendador.css`.
+- Log: `SVC-SCHED-ARM`, `SVC-SCHED-CANCEL`, `SVC-SCHED-RUN-NOW`, `SVC-SCHED-SAVE-ONLY` (origem, janela, estado
+  e a hora do pedido). Paridade: D-80 a D-84.

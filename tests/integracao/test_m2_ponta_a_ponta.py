@@ -96,8 +96,10 @@ def test_parar_na_espera_do_agendador(real: SimpleNamespace) -> None:
     """Agendador salvo pela tela, janela fechada: o fluxo espera e «Parar» termina em «Gravação parada»."""
     client = entrar(real)
     inicio, fim = janela_fechada_agora()
-    salvo = act(client, "/gravacao/agendador", acao="salvar", ativo="1", inicio=inicio, fim=fim)
-    assert salvo.status_code == 303
+    pergunta = act(client, "/gravacao/agendador", acao="salvar", ativo="1", inicio=inicio, fim=fim)
+    assert pergunta.headers["location"].startswith("/gravacao/agendador/confirmar?tipo=programar")
+    salvo = act(client, "/gravacao/agendador", acao="so_salvar", ativo="1", inicio=inicio, fim=fim)
+    assert salvo.status_code == 303 and salvo.headers["location"] == "/gravacao"
     ini = configparser.ConfigParser()
     ini.read(real.runtime.paths.config_file, encoding="utf-8")
     assert ini["Scheduler"]["scheduler_start"] == inicio and ini["Scheduler"]["scheduler_enabled"] == "true"

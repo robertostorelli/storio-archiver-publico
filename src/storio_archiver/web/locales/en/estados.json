@@ -84,5 +84,22 @@
   "Tam. Archive": "Archive size",
   "Fita / Job": "Tape / job",
   "Tam. Origem": "Source size",
-  "Caminho Completo (Windows)": "Full path (Windows)"
+  "Caminho Completo (Windows)": "Full path (Windows)",
+  "Desligado: a gravação só começa quando você clicar em Iniciar gravação real.": "Off: recording only starts when you click Start real recording.",
+  "Desligado: a gravação em andamento segue a fila sem esperar horário.": "Off: the running recording goes through the queue without waiting for the window.",
+  "Ligado, mas nada programado: clique em Programar gravação.": "On, but nothing scheduled: click Schedule recording.",
+  "Ligado, mas nada programado: já é horário de gravar, clique em Iniciar gravação real.": "On, but nothing scheduled: it is already recording time, click Start real recording.",
+  "Programado: começa hoje às {inicio} (em {tempo}).": "Scheduled: starts today at {inicio} (in {tempo}).",
+  "Programado: começa amanhã às {inicio} (em {tempo}).": "Scheduled: starts tomorrow at {inicio} (in {tempo}).",
+  "Gravando no horário, até {fim} (faltam {tempo}).": "Recording in the window, until {fim} ({tempo} left).",
+  "Gravando no horário (o dia todo).": "Recording in the window (all day).",
+  "Terminando o item atual; depois o app espera o horário de novo, às {inicio}.": "Finishing the current item; then the app waits for the window again, at {inicio}.",
+  "No horário, até {fim}: fila vazia, o app confere a planilha de novo a cada 5 minutos.": "In the window, until {fim}: queue empty, the app checks the sheet again every 5 minutes.",
+  "No horário (o dia todo): fila vazia, o app confere a planilha de novo a cada 5 minutos.": "In the window (all day): queue empty, the app checks the sheet again every 5 minutes.",
+  "No horário, até {fim}: falha temporária, o app tenta de novo em 5 minutos.": "In the window, until {fim}: temporary failure, the app tries again in 5 minutes.",
+  "No horário (o dia todo): falha temporária, o app tenta de novo em 5 minutos.": "In the window (all day): temporary failure, the app tries again in 5 minutes.",
+  "Parando: o app não vai gravar até você programar de novo.": "Stopping: the app will not record until you schedule again.",
+  "{tempo}, passa da meia-noite": "{tempo}, crosses midnight",
+  "{tempo}, no mesmo dia": "{tempo}, same day",
+  "O dia todo (início igual ao fim)": "All day (start equals end)"
 }

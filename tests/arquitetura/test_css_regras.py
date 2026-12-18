@@ -84,6 +84,7 @@ CAMADAS_DO_CONTRATO = (
     ("components/estados.css", "components"),
     ("components/paginas.css", "components"),
     ("components/manual.css", "components"),
+    ("components/agendador.css", "components"),
     ("utilities.css", "utilities"),
 )
 

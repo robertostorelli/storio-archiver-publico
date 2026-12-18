@@ -14,6 +14,7 @@ from storio_archiver.logs.api import get_logger
 from storio_archiver.services.archive_service import ArchiveService
 from storio_archiver.services.runtime import ServiceRuntime
 from storio_archiver.services.scan_state import ScanState, scan_to_dict
+from storio_archiver.services.schedule_status import schedule_status
 from storio_archiver.services.settings_support import base_snapshot
 from storio_archiver.services.sheet_watch import SheetWatch
 from storio_archiver.services.state import FlowState, flow_to_dict
@@ -89,6 +90,7 @@ class Services:
     logs: Any  # LogService (área C)
     watch: SheetWatch
     quit: StopToken  # pedido de encerramento do app (não é a parada do fluxo)
+    schedule: Any = None  # ScheduleService (agendador pela tela)
     listeners: list[dict[str, Any]] = field(default_factory=list)
     closed: bool = field(default=False, init=False, repr=False)  # o encerramento já rodou
     _last_good: dict[str, dict[str, Any]] = field(default_factory=dict, init=False, repr=False)
@@ -105,10 +107,22 @@ class Services:
             "scan": scan,
             "settings": settings,
             "connection": connection,
+            "schedule": self._schedule(flow, settings),
             "warnings": self._warnings(flow, settings),
             "listeners": [dict(listener) for listener in self.listeners],
             "degraded": degraded,
         }
+
+    def _schedule(self, flow: dict[str, Any], settings: dict[str, Any]) -> dict[str, Any]:
+        """Calcula o retrato do agendador com os retratos já lidos e a hora de agora (nunca levanta)."""
+        try:
+            return schedule_status(flow, settings, self.runtime.clock.now())
+        except Exception as exc:
+            dev = f"parte=schedule, erro={type(exc).__name__}: {exc}"
+            get_logger(LOG_AREA).exception(
+                "Uma parte do retrato do app falhou.", dev, code="SVC-SNAPSHOT-FAIL"
+            )
+            return {}
 
     def warnings(self) -> dict[str, Any]:
         """Devolve os quatro avisos: PEND-01, PEND-02, PEND-03 e configuração ausente."""
@@ -172,6 +186,8 @@ class Services:
             self._quiet("espera do fluxo", self._join, self.archive, deadline)
         self._quiet("espera da varredura", self._join, self.scan, deadline)
         self._quiet("configurações", self.settings.detach)
+        if self.schedule is not None:
+            self._quiet("agendador", self.schedule.detach)
         self._quiet("console", self.archive.close)
 
     def _stop_flow(self) -> None:

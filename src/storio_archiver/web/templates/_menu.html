@@ -39,11 +39,16 @@
           </div>
           <div class="situacao-linha">
             <dt>{{ t("Agendador") }}</dt>
-            {% set partes = t("Agendador ligado, {inicio} às {fim}").replace("{fim}", "{inicio}").split("{inicio}") %}
-            {% set partes = partes if partes | length == 3 else [partes | join(" "), " ", ""] %}
+            {% set agenda_menu = app.schedule if app.schedule is defined and app.schedule else {} %}
+            {% set resumo = agenda_menu.summary or ("unarmed" if cfg_menu.scheduler_enabled else "off") %}
+            {% set partes = t("Programado para {inicio}").split("{inicio}") %}
+            {% set partes = partes if partes | length == 2 else [partes | join(" "), ""] %}
             <dd>
-              <span data-mostra="settings.scheduler_enabled"{% if not cfg_menu.scheduler_enabled %} hidden{% endif %}>{{ partes[0] }}<span class="mono" data-texto="settings.scheduler_start">{{ cfg_menu.scheduler_start }}</span>{{ partes[1] }}<span class="mono" data-texto="settings.scheduler_end">{{ cfg_menu.scheduler_end }}</span>{{ partes[2] }}</span>
-              <span data-esconde="settings.scheduler_enabled"{% if cfg_menu.scheduler_enabled %} hidden{% endif %}>{{ t("Agendador desligado") }}</span>
+              <span data-mostra-igual="schedule.summary:armed"{% if resumo != "armed" %} hidden{% endif %}>{{ partes[0] }}<span class="mono" data-texto="settings.scheduler_start">{{ cfg_menu.scheduler_start }}</span>{{ partes[1] }}</span>
+              <span data-mostra-igual="schedule.summary:running"{% if resumo != "running" %} hidden{% endif %}>{{ t("Gravando no horário") }}</span>
+              <span data-mostra-igual="schedule.summary:unarmed"{% if resumo != "unarmed" %} hidden{% endif %}>{{ t("Ligado, nada programado") }}</span>
+              <span data-mostra-igual="schedule.summary:stopping"{% if resumo != "stopping" %} hidden{% endif %}>{{ t("Parando") }}</span>
+              <span data-mostra-igual="schedule.summary:off"{% if resumo != "off" %} hidden{% endif %}>{{ t("Desligado") }}</span>
             </dd>
           </div>
         </dl>

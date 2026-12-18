@@ -1,0 +1,117 @@
+/* Agendador da Gravação: frase de estado, linha do tempo de 24 h (SVG com atributos: o CSP não deixa
+   style), atalhos de horário e a caixa de teste da simulação. O SVG estica na largura do bloco e a
+   linha do "agora" não engorda (vector-effect no próprio SVG). */
+.agendador .painel-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-sm);
+}
+
+.agendador-frase {
+  margin: 0;
+  padding: .625rem .75rem;
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.agendador[data-agenda="unarmed"] .agendador-frase,
+.agendador[data-agenda="unarmed_inside"] .agendador-frase {
+  border-color: var(--warn-line);
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+
+.agendador[data-agenda="armed"] .agendador-frase,
+.agendador[data-agenda="recording"] .agendador-frase,
+.agendador[data-agenda="watching"] .agendador-frase {
+  border-color: var(--good-line);
+  background: var(--good-soft);
+  color: var(--good-text);
+}
+
+.linha-tempo {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  min-inline-size: 0;
+}
+
+.linha-tempo-grafico {
+  display: block;
+  inline-size: 100%;
+  block-size: 1.5rem;
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+}
+
+.linha-tempo-fundo {
+  fill: var(--field);
+}
+
+.linha-tempo-janela {
+  fill: var(--accent-fill);
+}
+
+.agendador[data-ativo="false"] .linha-tempo-janela {
+  fill: var(--border-strong);
+}
+
+.linha-tempo-marca {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.linha-tempo-agora {
+  stroke: var(--warn);
+  stroke-width: 3;
+}
+
+.linha-tempo-horas {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--fs-min);
+}
+
+.linha-tempo-legenda {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.linha-tempo-chave {
+  display: inline-block;
+  inline-size: .75rem;
+  block-size: .75rem;
+  margin-inline-end: .375rem;
+  border-radius: var(--radius-xs);
+  background: var(--accent-fill);
+  vertical-align: -.0625rem;
+}
+
+.atalhos-horario {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.agendador-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-sm);
+}
+
+.agendador-form > .dica {
+  margin: 0;
+}
+
+.agendador-teste {
+  padding-block-start: var(--gap-sm);
+  border-block-start: var(--line) dashed var(--border-strong);
+}

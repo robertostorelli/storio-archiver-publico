@@ -221,41 +221,35 @@ def test_processar_logado_por_formulario(runtime: SimpleNamespace, client: TestC
     assert " mensagem" not in client.get("/gravacao").text
 
 
-def test_agendador_por_formulario(runtime: SimpleNamespace, client: TestClient) -> None:
-    """alternar só troca a caixa; salvar grava a caixa (se mudou) e o horário; horário inválido avisa."""
+def test_agendador_formulario_unico(runtime: SimpleNamespace, client: TestClient) -> None:
+    """Desligado e nada rodando: Salvar grava caixa e horário juntos; horário torto avisa; ação torta: 400."""
     settings = runtime.services.settings
     form = tag(client.get("/gravacao").text, 'id="form-agendador"')
-    assert 'method="post" action="/gravacao/agendador"' in form
-    act(client, "/gravacao/agendador", acao="alternar", ativo="1")
-    assert settings.called("set_scheduler_enabled") == [((True, "janela"), {})]
-    assert settings.called("save_scheduler") == []
-    act(client, "/gravacao/agendador", acao="salvar", ativo="1", inicio="22:00", fim="05:30")
-    assert settings.called("set_scheduler_enabled")[-1] == ((True, "janela"), {})
-    assert settings.called("save_scheduler") == [((True, "22:00", "05:30", "janela"), {})]
+    assert 'method="post" action="/gravacao/agendador"' in form and "data-agendador" in form
     act(client, "/gravacao/agendador", inicio="22:00", fim="05:30")
-    assert len(settings.called("set_scheduler_enabled")) == 2
-    assert settings.called("save_scheduler")[-1] == ((False, "22:00", "05:30", "janela"), {})
+    assert settings.called("set_scheduler_enabled") == []
+    assert settings.called("save_scheduler") == [((False, "22:00", "05:30", "janela"), {})]
+    assert "Configuração salva." in client.get("/gravacao").text
     settings.codes["save_scheduler"] = "invalid"
-    act(client, "/gravacao/agendador", acao="salvar", inicio="25:99", fim="")
+    act(client, "/gravacao/agendador", ativo="1", inicio="25:99", fim="")
     assert "Horário inválido. Use HH:MM, de 00:00 a 23:59." in client.get("/gravacao").text
     calls = len(settings.calls)
+    assert act(client, "/gravacao/agendador", acao="alternar").status_code == 400
     assert act(client, "/gravacao/agendador", acao="apagar").status_code == 400
     assert len(settings.calls) == calls
 
 
-def test_agendador_ordem_dos_botoes_e_dica_sem_js(client: TestClient) -> None:
-    """Salvar horário é o primeiro botão de envio do formulário; o alternar vem escondido, por último."""
+def test_agendador_caixa_nao_envia_sozinha_e_salvar_e_o_botao(client: TestClient) -> None:
+    """A caixa não envia ao mudar; Salvar é o único botão de envio do formulário; acao vai escondida."""
     html = client.get("/gravacao").text
     form = html[html.index('id="form-agendador"') : html.index("</form>", html.index('id="form-agendador"'))]
     buttons = re.findall(r"<button [^>]*>", form)
-    assert (
-        'value="salvar"' in buttons[0]
-        and 'id="agendador-alternar"' in buttons[-1]
-        and "hidden" in buttons[-1]
-    )
-    assert 'data-envia-ao-mudar="#agendador-alternar"' in form
-    assert '<p class="dica so-sem-js">A caixa vale quando você salva.</p>' in form
+    submits = [button for button in buttons if 'type="submit"' in button]
+    assert len(submits) == 1 and "data-agendador-salvar" in submits[0] and "name=" not in submits[0]
+    assert "data-envia-ao-mudar" not in form and "A caixa vale quando você salva." not in html
+    assert '<input type="hidden" name="acao" value="salvar" data-agendador-acao>' in form
     assert 'name="confirmado" value="1" disabled data-confirmado' in form
+    assert 'data-preenche-horario="21:00-06:00"' in form and 'data-preenche-horario="00:00-06:00"' in form
 
 
 def test_dois_botoes_de_inicio_com_formnovalidate(tmp_path: Path) -> None:
@@ -638,7 +632,11 @@ def test_ignorar_agendador_so_nas_simulacoes(tmp_path: Path) -> None:
     """ignorar_agendador vale para dryrun e dryrun_sheet com debug e papel local; no live é ignorado."""
     runtime = make_runtime(tmp_path, debug=True)
     local = local_app(runtime)
-    assert 'form="form-agendador" type="checkbox" name="ignorar_agendador"' in local.get("/gravacao").text
+    html = local.get("/gravacao").text
+    agendador = html[
+        html.index('id="form-agendador"') : html.index("</form>", html.index('id="form-agendador"'))
+    ]
+    assert '<input type="checkbox" name="ignorar_agendador" value="1">' in agendador, "perto do agendador"
     act(local, "/gravacao/iniciar", modo="dryrun", ignorar_agendador="1")
     act(local, "/gravacao/iniciar", modo="live", confirmado="1", ignorar_agendador="1")
     act(

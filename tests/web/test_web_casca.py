@@ -15,8 +15,9 @@ LOCALES = Path(__file__).resolve().parents[2] / "src" / "storio_archiver" / "web
 CASCA_KEYS = (
     "Situação",
     "P5",
-    "Agendador ligado, {inicio} às {fim}",
-    "Agendador desligado",
+    "Programado para {inicio}",
+    "Gravando no horário",
+    "Ligado, nada programado",
     "Atalhos de teclado",
     "Mostrar os atalhos",
     "Ir para a Gravação",
@@ -73,11 +74,13 @@ def test_situacao_do_p5_e_do_agendador_na_barra(tmp_path: Path) -> None:
     html = page(runtime)
     assert '<dl class="estado-situacao" aria-label="Situação">' in html
     assert re.search(r'data-texto="settings.ssh_text" data-traduz>Ativa \(operador@192.0.2.11\)</dd>', html)
-    on = re.search(r'<span data-mostra="settings.scheduler_enabled">(.*?)</span>\s*<span', html, re.S)
-    assert on and "Agendador ligado, " in on.group(1) and " às " in on.group(1)
-    assert '<span class="mono" data-texto="settings.scheduler_start">21:00</span>' in html
-    assert '<span class="mono" data-texto="settings.scheduler_end">06:00</span>' in html
-    assert '<span data-esconde="settings.scheduler_enabled" hidden>Agendador desligado</span>' in html
+    assert '<span data-mostra-igual="schedule.summary:unarmed">Ligado, nada programado</span>' in html
+    armed = re.search(
+        r'<span data-mostra-igual="schedule.summary:armed" hidden>(.*?)</span>\s*<span', html, re.S
+    )
+    assert armed and "Programado para " in armed.group(1)
+    assert '<span class="mono" data-texto="settings.scheduler_start">21:00</span>' in armed.group(1)
+    assert '<span data-mostra-igual="schedule.summary:off" hidden>Desligado</span>' in html
 
 
 def test_agendador_desligado_e_em_ingles(tmp_path: Path) -> None:
@@ -85,9 +88,9 @@ def test_agendador_desligado_e_em_ingles(tmp_path: Path) -> None:
     runtime = make_runtime(tmp_path, web_language="en-US")
     scheduler(runtime, enabled=False)
     html = page(runtime)
-    assert '<span data-esconde="settings.scheduler_enabled">Scheduler off</span>' in html
-    assert re.search(r'<span data-mostra="settings.scheduler_enabled" hidden>Scheduler on, <span', html)
-    assert "</span> to <span" in html and 'aria-label="Status"' in html
+    assert '<span data-mostra-igual="schedule.summary:off">Off</span>' in html
+    assert re.search(r'<span data-mostra-igual="schedule.summary:armed" hidden>Scheduled for <span', html)
+    assert ">On, nothing scheduled<" in html and 'aria-label="Status"' in html
     assert ">Keyboard shortcuts</h2>" in html and ">Out of date<" in html
 
 

@@ -30,7 +30,7 @@ export const MATRIZ = [
 ];
 const SEM_PRIMEIRA_TELA = new Set(['390x844', '844x390', '640x400']);
 export const PAGINAS = [
-  ['gravacao', '/gravacao', ['button[value="live"]', 'form[action="/gravacao/parar"] button.perigo']],
+  ['gravacao', '/gravacao', ['button[value="live"]:not([hidden])', 'form[action="/gravacao/parar"] button.perigo']],
   ['varredura', '/varredura', ['#form-escanear button.primario, button[form="form-escanear"]']],
   ['monitor', '/monitor', []],
   ['log', '/log', ['.pagina-log form button.primario']],
@@ -38,6 +38,7 @@ export const PAGINAS = [
   ['ajuda', '/ajuda', []],
   ['404', '/pagina-que-nao-existe', []],
   ['confirmar', '/gravacao/confirmar?modo=live&inicio=21:00&fim=06:00&ativo=', []],
+  ['agendador', '/gravacao/agendador/confirmar?tipo=programar&inicio=21:00&fim=06:00&ativo=1', []],
 ];
 
 /** Importa o navegador do Playwright global (NODE_PATH) ou local. */

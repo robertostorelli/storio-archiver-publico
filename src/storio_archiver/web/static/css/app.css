@@ -32,4 +32,5 @@
 @import url("components/estados.css") layer(components);
 @import url("components/paginas.css") layer(components);
 @import url("components/manual.css") layer(components);
+@import url("components/agendador.css") layer(components);
 @import url("utilities.css") layer(utilities);

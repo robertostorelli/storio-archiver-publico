@@ -400,15 +400,22 @@ Os botões ficam no bloco «Ações» (veja a imagem da [seção 4](#4-a-tela)).
 
 | Botão | O que faz | Quem vê |
 |---|---|---|
-| «Iniciar gravação real» | Grava em fita de verdade e atualiza a planilha. Pede confirmação. | Quem tem controle |
-| «Parar» | Pede a parada da gravação em andamento. | Quem tem controle |
+| «Iniciar gravação real» | Grava em fita de verdade e atualiza a planilha. Pede confirmação. Com o agendador ligado, o nome muda (veja abaixo). | Quem tem controle |
+| «Parar» | Pede a parada da gravação em andamento. Na espera do agendador, aparece como «Cancelar programação». | Quem tem controle |
 | «Simular gravação» | Faz tudo sem gravar em fita e sem mudar a planilha. | Com o modo debug |
 | «Simular gravando na planilha» | Simula a fita, mas escreve **de verdade** na planilha. Pede confirmação. | Com o modo debug, só neste computador |
-| «Ignorar o agendador nesta simulação» | Faz a próxima simulação rodar fora da janela do agendador. | Com o modo debug, só neste computador |
 | «Processar Logado» | Inclui as linhas `Logado` na fila. Vale na hora, até para a gravação em andamento. | Quem tem controle |
 | «Encerrar» | Fecha o app ([seção 12](#12-encerrar-e-instância-única)). | Só na janela deste computador |
 
 Ao clicar em qualquer botão de início, o app salva antes o horário que está nos campos «De» e «Até».
+
+O botão principal muda de nome conforme o agendador:
+
+| O botão diz | Quando |
+|---|---|
+| «Iniciar gravação real» | Agendador desligado: a gravação começa agora e percorre a fila uma vez. |
+| «Programar gravação (começa às 21:00)» | Agendador ligado e fora do horário: o app espera a janela e grava sozinho. |
+| «Iniciar gravação real (dentro do horário)» | Agendador ligado e já dentro do horário: a gravação começa agora e segue até o fim da janela. |
 
 ### Iniciar a gravação real
 
@@ -481,8 +488,9 @@ Clique em «Parar». O app **nunca** corta um job no meio:
 
 - Se um item está gravando, aparece «Vai parar depois deste item.». O app acompanha o job até o fim,
   escreve o resultado na planilha e então para.
-- Se o app está entre itens ou esperando o agendador, aparece «Parando no próximo ponto seguro...». Ele
-  para em poucos segundos.
+- Se o app está entre itens, aparece «Parando no próximo ponto seguro...». Ele para em poucos segundos.
+- Se o app está esperando o horário do agendador, o botão se chama «Cancelar programação» e a mensagem
+  diz «Programação cancelada. O app não vai gravar até você programar de novo.».
 
 No fim aparece «Gravação parada». Nada recomeça sozinho até a próxima abertura do app. «Parar» não
 cancela um job que já está no P5.
@@ -494,35 +502,82 @@ Marque «Processar Logado» para incluir na fila as linhas com status `Logado`. 
 
 ### Agendador
 
-O agendador limita a gravação a uma **janela de horário**.
+O agendador limita a gravação a uma **janela de horário**, por exemplo das 21:00 às 06:00. Ligar o
+agendador é só a regra; **quem grava é a gravação programada**. O bloco «Agendador» diz sempre qual é a
+situação, numa frase no topo:
 
-1. Marque «Agendador ativo». A caixa vale na hora: o app grava no `config.ini` assim que você marca ou
-   desmarca. (Sem JavaScript, ela só vale quando você clica em «Salvar horário».)
-2. Escreva o início em «De» e o fim em «Até», no formato `HH:MM`.
-3. Clique em «Salvar horário».
+| A frase diz | O que quer dizer |
+|---|---|
+| «Desligado: a gravação só começa quando você clicar em Iniciar gravação real.» | Nada acontece sozinho. |
+| «Ligado, mas nada programado: clique em Programar gravação.» | A caixa está ligada, mas **nada vai ser gravado**. Clique em «Programar gravação». |
+| «Programado: começa hoje às 21:00 (em 5 h 12 min).» | Tudo certo: o app vai gravar sozinho na hora. Deixe o app aberto. |
+| «Gravando no horário, até 06:00 (faltam 3 h).» | Dentro da janela, gravando a fila. |
+| «No horário, até 06:00: fila vazia, o app confere a planilha de novo a cada 5 minutos.» | A fila acabou; o app vigia a planilha até o fim da janela. |
+| «Parando: …» | Alguém pediu a parada. |
+
+Abaixo da frase fica a **linha do tempo** de 24 horas: a parte pintada é a janela (em dois pedaços
+quando passa da meia-noite) e o traço amarelo é a hora de agora. Ao lado, a duração, como «9 h, passa
+da meia-noite».
+
+![O bloco Agendador com a gravação programada](img/gravacao-agendador.png)
+
+**Programar a gravação.**
+
+1. Marque «Agendador ativo».
+2. Escreva o início em «De» e o fim em «Até», no formato `HH:MM`, ou clique em «Noite 21:00–06:00» ou
+   «Madrugada 00:00–06:00» para preencher os dois.
+3. Clique em «Salvar». A caixa e o horário são gravados juntos no `config.ini`; nada é gravado antes
+   disso.
+4. Se não houver gravação rodando, o app pergunta «Programar a gravação real?» e mostra a janela. É uma
+   gravação real no P5, por isso a confirmação é a mesma de «Iniciar gravação real» (com o aviso a mais
+   se a planilha estiver em somente leitura).
+   - «Programar gravação»: o app passa a esperar a janela e grava sozinho os itens da fila. A frase vira
+     «Programado: começa …».
+   - «Só salvar, sem programar»: o agendador fica ligado, mas nada é gravado. A frase avisa «Ligado, mas
+     nada programado».
+
+![A pergunta «Programar a gravação real?»](img/gravacao-agendador-programar.png)
+
+Com uma gravação já programada, mudar o horário só salva: o app usa o horário novo na próxima conferida
+(a cada 5 segundos).
+
+**Desligar o agendador.** Desmarque «Agendador ativo» e clique em «Salvar». Se houver uma gravação
+programada esperando a janela, o app pergunta «Desligar o agendador?»:
+
+- «Cancelar a programação»: nada é gravado até você programar de novo.
+- «Desligar e gravar agora»: a gravação real começa **na hora**, sem esperar a janela (era o que o
+  Bufalos fazia sem perguntar). Pede o aviso a mais se a planilha estiver em somente leitura.
+- «Voltar»: não muda nada.
+
+Se um item já estiver gravando, desligar só salva: a fila segue sem esperar horário.
+
+Sem JavaScript, as perguntas aparecem como uma página de confirmação com os mesmos botões.
 
 Dicas dos campos de hora: `9` vira `09:00` quando você sai do campo; `21h30` vira `21:30`; as setas para
-cima e para baixo mudam a hora ou o minuto. Um horário inválido, como `25:00`, fica vermelho com a dica
-«Use HH:MM, de 00:00 a 23:59.» e não é salvo.
+cima e para baixo mudam a hora ou o minuto; Enter salva. Um horário inválido, como `25:00`, fica vermelho
+com a dica «Use HH:MM, de 00:00 a 23:59.» e não é salvo.
 
-Como o agendador funciona:
+Como a janela funciona:
 
 - **A janela pode cruzar a meia-noite.** De `21:00` até `06:00` quer dizer das 21h de hoje às 6h de
-  amanhã.
-- Fora da janela, o app espera e mostra «Fora da janela de gravação (...)». A etiqueta da fase diz
-  «Espera do agendador».
+  amanhã. Com «De» igual a «Até», a janela vale o dia todo.
 - O horário é conferido **antes de cada item**. Um item que começa às 05:55 vai até o fim, mesmo depois
-  das 06:00.
+  das 06:00; depois o app espera a próxima janela.
 - Quando a fila acaba, o app não para: ele vigia a planilha dentro da janela e grava o que aparecer.
 - Com o agendador desligado, o app percorre a fila uma vez e termina.
 - Um horário inválido escrito à mão no `config.ini` faz o agendador liberar a gravação a qualquer hora
   (PEND-37). Salve o horário pela tela, que confere o formato.
 
-**Início automático.** Se o agendador estiver ligado e houver `config.ini`, o app inicia a **gravação
-real sozinho** ao abrir, uma vez por abertura, sem confirmação, como o Bufalos fazia. O console mostra
-`[AGENDADOR 24/7] O agendador está ATIVO...` e a página mostra «Esta gravação foi iniciada sozinha pelo
-agendador, em modo real.». Se você clicar em «Parar», ele só volta na próxima abertura. Isso vale para a
-janela e para o `--server`, nunca para `--cli` nem `--scan`.
+**Início automático.** Se o agendador estiver ligado e houver `config.ini`, o app também programa a
+gravação **sozinho** ao abrir, uma vez por abertura, sem confirmação, como o Bufalos fazia. O console
+mostra `[AGENDADOR 24/7] O agendador está ATIVO...` e a página mostra «Esta gravação foi iniciada sozinha
+pelo agendador, em modo real.». Se você cancelar, ele só volta se você programar de novo ou na próxima
+abertura. Isso vale para a janela e para o `--server`, nunca para `--cli` nem `--scan`.
+
+**Teste (modo debug).** Neste computador, com o modo debug, aparece no bloco a caixa «Ignorar o
+agendador nesta simulação»: a próxima simulação roda fora da janela.
+
+Pela rede, quem só acompanha vê a frase e a linha do tempo, sem caixa, campos nem botões.
 
 ### Console de log
 
@@ -992,7 +1047,8 @@ sai com o código 3.
 | Faixa vermelha «Planilha em somente leitura». | A chave do Google não existe, está errada, ou a planilha não foi compartilhada com a conta de serviço. | Clique em «Parar». Confira a chave `json` e o arquivo na pasta de dados. Compartilhe a planilha como Editor com o e-mail da conta de serviço. Feche e abra o app. |
 | «Sem pendências» com linhas na planilha. | Aba errada em `Page`, ou status diferente de `Processar`/`AutoLogagem`. | Confira `Page` em «Configuração carregada» e o texto do status. Para `Logado`, marque «Processar Logado». |
 | «Configuração não encontrada». | Não há `config.ini` na pasta de dados. | Importe do Bufalos ou copie o arquivo ([seção 3](#sem-configuração)). Confira a pasta em «Este aparelho». |
-| A gravação começou sozinha ao abrir. | Agendador ligado (o padrão é ligado). | É o início automático. Clique em «Parar» se não queria. Para não acontecer, desmarque «Agendador ativo». |
+| A gravação começou sozinha ao abrir. | Agendador ligado (o padrão é ligado). | É o início automático. Clique em «Cancelar programação» se não queria. Para não acontecer, desmarque «Agendador ativo», clique em «Salvar» e escolha «Cancelar a programação». |
+| Liguei o agendador e nada foi gravado na hora. | A caixa ligada sem gravação programada. | Veja a frase do bloco Agendador. Se disser «Ligado, mas nada programado», clique em «Programar gravação». |
 | Fica em «Espera do agendador». | A hora está fora da janela De/Até. | Espere a janela, mude o horário ou desligue o agendador. |
 | No Mac, a pasta não é encontrada na «Leitura local». | Falta `path_map_<letra>` para a unidade da planilha, ou o volume não está montado. | Monte o volume no Finder e configure, por exemplo, `path_map_y = /Volumes/EXEMPLO`. |
 | A tela abre em outra porta, não na 8765. | A porta estava ocupada por outro programa. | Nada a fazer neste computador: a janela entra sozinha. Para a rede, use o endereço de «Endereço para a outra máquina», ou libere a porta e abra o app de novo. Para uma porta fixa, mude `web_port`. |

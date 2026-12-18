@@ -1,4 +1,4 @@
-"""Ações da Gravação: iniciar, parar, dispensar o resultado, Processar Logado e agendador."""
+"""Ações da Gravação: iniciar, parar, dispensar o resultado e Processar Logado (agendador: outro módulo)."""
 
 from __future__ import annotations
 
@@ -8,8 +8,9 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import Response
 
-from storio_archiver.web.actions import COMMON, SETTING_SAVED, Action, Flash, checked, worst
+from storio_archiver.web.actions import COMMON, SETTING_SAVED, Action, Flash, checked
 from storio_archiver.web.i18n import N_
+from storio_archiver.web.routes.archive_schedule import CANCELLED_FLASH
 from storio_archiver.web.routes.pages import (
     CONFIRM,
     MAX_TIME_CHARS,
@@ -44,13 +45,7 @@ START_MESSAGES: dict[str, dict[str, Flash]] = {
     },
 }
 IGNORED: Flash = ("info", N_("O agendador foi ignorado."), "")
-SCHEDULER_MESSAGES: dict[str, Flash] = {
-    **SETTING_SAVED,
-    "invalid": ("atencao", N_("Horário inválido. Use HH:MM, de 00:00 a 23:59."), ""),
-}
 STOP_CODES = ("stopping", "already_stopping")
-TOGGLE = "alternar"
-SAVE = "salvar"
 
 
 def confirm_url(inicio: str, fim: str, ativo: bool, modo: str = MODE_LIVE, ignorar: bool = False) -> str:
@@ -109,7 +104,9 @@ def start(
     if unconfirmed(modo, confirmado, ciente_planilha):
         action.log("confirm")
         return action.redirect(ask)
-    saved = action.services.settings.save_times_on_start(enabled, inicio, fim)
+    # com fluxo rodando o início é recusado: não grava o horário (desmarcar a caixa liberaria a espera)
+    busy = action.services.archive.is_running()
+    saved = "unchanged" if busy else action.services.settings.save_times_on_start(enabled, inicio, fim)
     options = {"origin": action.origin, "interactive": action.interactive}
     options["confirm_read_only"] = ciente_somente_leitura == "1"
     if ignore:
@@ -131,12 +128,14 @@ def stop(
     access: Annotated[Access, Depends(CONTROL)],
     form_token: Annotated[str, Form()] = "",
 ) -> Response:
-    """Pede a parada do fluxo; a mensagem é o texto de parada do próprio retrato."""
+    """Pede a parada do fluxo; na espera do agendador é "cancelar a programação", com a mensagem dela."""
     action = Action(request, access, RECORDING, gravacao_page)
     spent = action.repeated(form_token)
     if spent is not None:
         return spent
-    code = action.services.archive.request_stop(action.origin)
+    code = action.services.schedule.stop(action.origin)
+    if code == "cancelled":
+        return action.finish(code, {code: CANCELLED_FLASH})
     if code in STOP_CODES:
         text = str(action.services.archive.snapshot().get("stop_text") or "")
         return action.finish(code, {code: ("info", text, "")})
@@ -171,31 +170,3 @@ def processar_logado(
         return spent
     code = action.services.settings.set_processar_logado(checked(ativo), action.origin)
     return action.finish(code, SETTING_SAVED)
-
-
-@router.post("/gravacao/agendador")
-def scheduler(
-    request: Request,
-    access: Annotated[Access, Depends(CONTROL)],
-    form_token: Annotated[str, Form()] = "",
-    acao: Annotated[str, Form()] = "",
-    ativo: Annotated[str, Form()] = "",
-    inicio: Annotated[str, Form()] = "",
-    fim: Annotated[str, Form()] = "",
-) -> Response:
-    """Alterna o agendador ou salva o horário (salvar grava também a caixa, para valer sem JavaScript)."""
-    action = Action(request, access, RECORDING, gravacao_page)
-    spent = action.repeated(form_token)
-    if spent is not None:
-        return spent
-    if acao not in ("", SAVE, TOGGLE):
-        action.invalid()
-    settings = action.services.settings
-    enabled = checked(ativo)
-    if acao == TOGGLE:
-        return action.finish(settings.set_scheduler_enabled(enabled, action.origin), SCHEDULER_MESSAGES)
-    codes = []
-    if enabled != bool(settings.snapshot().get("scheduler_enabled")):
-        codes.append(settings.set_scheduler_enabled(enabled, action.origin))
-    codes.append(settings.save_scheduler(enabled, inicio, fim, action.origin))
-    return action.finish(worst(*codes), SCHEDULER_MESSAGES)

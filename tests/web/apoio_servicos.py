@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import copy
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from storio_archiver.core.stop import StopToken
+from storio_archiver.services.schedule_service import ScheduleService
+from storio_archiver.services.schedule_status import schedule_status
 
+NOON = datetime(2026, 1, 1, 12, 0, 0)  # a hora padrão do FakeClock
 FLOW_DEFAULTS: dict[str, Any] = {
     "active": False,
     "busy": False,
@@ -533,6 +537,14 @@ class FakeServices:
         self.published = 0
         self.closed = False
         self.fail_parts: set[str] = set()
+        self._schedule: ScheduleService | None = None
+
+    @property
+    def schedule(self) -> ScheduleService:
+        """O ScheduleService de verdade, sobre os dublês do fluxo, das configurações e do aviso."""
+        if self._schedule is None:
+            self._schedule = ScheduleService(self.runtime, self.archive, self.settings, self.watch)
+        return self._schedule
 
     def snapshot(self) -> dict[str, Any]:
         """Devolve o retrato único, como Services.snapshot(); parte em `fail_parts` vira o padrão."""
@@ -543,6 +555,8 @@ class FakeServices:
             "connection": self.monitor.connection,
         }
         data = {name: DEFAULTS[name]() if name in self.fail_parts else read() for name, read in parts.items()}
+        now = self.runtime.clock.now() if self.runtime is not None else NOON
+        data["schedule"] = schedule_status(data["flow"], data["settings"], now)
         data["warnings"] = self._warnings(data["flow"], data["settings"])
         data["listeners"] = [dict(item) for item in self.listeners]
         data["degraded"] = [name for name in parts if name in self.fail_parts]

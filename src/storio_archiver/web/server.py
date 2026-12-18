@@ -25,6 +25,7 @@ from storio_archiver.web.middleware import SecurityMiddleware, apply_security_he
 from storio_archiver.web.routes import (
     api,
     archive,
+    archive_schedule,
     auth,
     help,
     logs,
@@ -54,6 +55,7 @@ ROUTERS = (
     pages,
     help,
     archive,
+    archive_schedule,
     scan,
     scan_actions,
     monitor,

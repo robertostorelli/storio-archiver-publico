@@ -128,6 +128,20 @@ produção.** A regra de segurança e a preparação são as do M2 (aba de teste
 Se algo estiver feio, cortado ou ilegível, mande uma foto da tela com o tamanho da janela (ou o modelo
 do monitor ou do celular) e o idioma. Essa foto vale mais que a descrição.
 
+## 3.0.0-rc.6 — agendador que programa a gravação (cerca de 20 minutos)
+
+Na rc.6, **ligar o agendador programa a gravação** (com confirmação) e o bloco Agendador diz o que vai
+acontecer e quando. Use a **aba de teste**, com uma ou duas pastas pequenas em `Processar`. Quem grava é
+a gravação real: confira no P5 depois de cada passo que grava.
+
+| Nº | O que fazer | Deve acontecer |
+|---|---|---|
+| HOM-601 | Com o agendador desligado e nada rodando, marque «Agendador ativo», deixe De `21:00` e Até `06:00` (ou use o atalho «Noite 21:00–06:00») e clique em «Salvar». | Aparece «Programar a gravação real?», com a janela 21:00 a 06:00. Clique em «Programar gravação»: a frase do bloco vira «Programado: começa hoje às 21:00 (em …)», a linha do tempo pinta das 21:00 às 06:00 (dois pedaços) e a barra lateral mostra «Programado para 21:00». O `ingest.log` registra `SVC-SCHED-ARM` com a origem e a hora. Repita escolhendo «Só salvar, sem programar»: a frase fica «Ligado, mas nada programado: clique em Programar gravação» (`SVC-SCHED-SAVE-ONLY`). |
+| HOM-602 | Com a gravação programada (HOM-601), mude De para daqui a 2 minutos (por exemplo, `14:32` se agora são 14:30) e Até para uma hora depois. Clique em «Salvar» e espere. | O horário é salvo sem perguntar nada (já há gravação programada). A frase mostra «Programado: começa hoje às 14:32 (em 2 min)» e, na hora, vira «Gravando no horário, até …»: a fila da aba de teste é gravada, com o job no P5 e a linha `Concluido` na planilha. |
+| HOM-603 | Programe de novo para mais tarde (HOM-601) e, durante a espera, clique no botão vermelho, que agora se chama «Cancelar programação». | A mensagem diz «Programação cancelada. O app não vai gravar até você programar de novo.» e a frase volta para «Ligado, mas nada programado». Nada é enviado ao P5 (`SVC-SCHED-CANCEL` no log). |
+| HOM-604 | Programe de novo para mais tarde, desmarque «Agendador ativo» e clique em «Salvar». | Aparece «Desligar o agendador?» com «Cancelar a programação», «Desligar e gravar agora» e «Voltar». «Voltar» não muda nada. «Cancelar a programação» desliga o agendador sem gravar (`SVC-SCHED-CANCEL`). Repita e escolha «Desligar e gravar agora»: a gravação real começa na hora (`SVC-SCHED-RUN-NOW`). Com a planilha em somente leitura, essa escolha pede o aviso extra. Sem JavaScript (HOM-313), a mesma pergunta aparece como uma página. |
+| HOM-605 | Pela rede, entre com «Somente acompanhar». | O bloco Agendador mostra a frase e a linha do tempo, sem caixa, campos nem botões. |
+
 ## M4 — fechamento (cerca de 30 minutos, mais uma noite em paralelo)
 
 O M4 fecha a versão **3.0.0-rc.1**: o ícone, a Ajuda com o manual, as Novidades e a troca do Bufalos em
@@ -155,6 +169,6 @@ as mesmas linhas e gravariam a mesma pasta duas vezes.
 | HOM-411 | **Compare os logs.** Pegue o `ingest.log` do Bufalos e o `ingest.log` do Storio-Archiver da mesma noite. Compare as linhas `[INFO]`, `[SUCCESS]` e `[ERROR]` de cada item: mesma sequência de passos, mesmos tamanhos, mesmo tipo de resultado. Mande os dois arquivos (e o `logs/p5-transcricao.log`) para conferência. | As sequências batem, item por item. As diferenças esperadas são as do HOM-103 (cabeçalho, `[DEV: ...]`, senhas mascaradas) e as linhas a mais de DEBUG. Ainda não há um script de comparação: a conferência é feita à mão, como no HOM-109. |
 | HOM-412 | **Troque a aba.** Feche o Bufalos (e tire ele da inicialização do Windows, se estiver lá). No Storio-Archiver, feche o app, troque `Page` no `config.ini` para a **aba de produção** e abra de novo. | «Configuração carregada» mostra a aba de produção. Com o agendador ligado, o app espera a janela e grava a fila de produção naquela noite. |
 | HOM-413 | **Desligue o Bufalos.** Depois da primeira noite boa em produção, guarde a pasta do Bufalos como está (não apague) e não abra mais o programa. | Na manhã seguinte, as linhas da fila de produção estão `Concluido` com o Job ID, e os jobs existem no P5. |
-| HOM-414 | **Como voltar atrás**, se algo der errado: feche o Storio-Archiver e desligue o agendador dele (desmarque «Agendador ativo» antes de fechar). Confira na planilha as linhas que ficaram em `Processando`: confira o job no P5 e corrija o status à mão. Abra o Bufalos de novo, com o mesmo `config.ini` de antes. | O Bufalos volta a gravar a fila de produção como antes. O `config.ini` serve para os dois, e o Storio-Archiver não muda nada na pasta do Bufalos. Mande o `.zip` de «Exportar para suporte» do Storio-Archiver para entendermos o que houve. |
+| HOM-414 | **Como voltar atrás**, se algo der errado: feche o Storio-Archiver e desligue o agendador dele (desmarque «Agendador ativo», clique em «Salvar» e escolha «Cancelar a programação» antes de fechar). Confira na planilha as linhas que ficaram em `Processando`: confira o job no P5 e corrija o status à mão. Abra o Bufalos de novo, com o mesmo `config.ini` de antes. | O Bufalos volta a gravar a fila de produção como antes. O `config.ini` serve para os dois, e o Storio-Archiver não muda nada na pasta do Bufalos. Mande o `.zip` de «Exportar para suporte» do Storio-Archiver para entendermos o que houve. |
 
 Quando o HOM-413 passar, a versão 3.0.0 final pode ser cortada.

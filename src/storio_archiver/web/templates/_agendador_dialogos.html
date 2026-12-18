@@ -1,0 +1,37 @@
+{# Diálogos do agendador (só com JavaScript, agendador.js): o Salvar pergunta antes de programar a gravação
+   real ou de desligar com gravação programada esperando. Sem JS, o servidor mostra agendador_confirmar.html. #}
+{% set pend03 = app.warnings.pend03 is true %}
+{% set inicio_html %}<strong class="mono" data-dialogo-inicio>{{ cfg.scheduler_start }}</strong>{% endset %}
+{% set fim_html %}<strong class="mono" data-dialogo-fim>{{ cfg.scheduler_end }}</strong>{% endset %}
+{% set aviso_pend03 = t("A planilha está em somente leitura. A gravação em fita acontece, mas a planilha não é atualizada: status e Job ID não são gravados, e com o agendador ligado o mesmo item pode ser gravado de novo.") %}
+<dialog id="agendador-programar" class="dialogo estreito" aria-labelledby="agendador-programar-titulo" data-agendador-dialogo="programar">
+  <form method="dialog">
+    <div class="dialogo-topo"><h2 id="agendador-programar-titulo">{{ t("Programar a gravação real?") }}</h2></div>
+    <div class="dialogo-corpo">
+      <p>{{ t("O app vai gravar sozinho, em modo REAL no servidor LTO Archiware P5, os itens da fila entre {inicio} e {fim}.") | e | replace("{inicio}", inicio_html) | replace("{fim}", fim_html) }}</p>
+      <p>{{ t("Se você só salvar, o agendador fica ligado, mas nada é gravado até você programar a gravação.") }}</p>
+      {% if pend03 %}<p class="nota-somente-leitura">{{ aviso_pend03 }}</p>{% endif %}
+    </div>
+    <div class="dialogo-rodape">
+      <button type="submit" class="botao" value="voltar">{{ t("Voltar") }}</button>
+      <button type="submit" class="botao" value="so_salvar">{{ t("Só salvar, sem programar") }}</button>
+      <button type="submit" class="botao primario" value="programar" autofocus>{{ t("Programar gravação") }}</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="agendador-desligar" class="dialogo estreito" aria-labelledby="agendador-desligar-titulo" data-agendador-dialogo="desligar">
+  <form method="dialog">
+    <div class="dialogo-topo"><h2 id="agendador-desligar-titulo">{{ t("Desligar o agendador?") }}</h2></div>
+    <div class="dialogo-corpo">
+      <p>{{ t("Há uma gravação programada esperando o horário. O que fazer com ela?") }}</p>
+      <p>{{ t("Cancelar a programação: o app não grava nada até você programar de novo.") }}</p>
+      <p>{{ t("Desligar e gravar agora: a gravação REAL no servidor LTO Archiware P5 começa em seguida, sem esperar o horário.") }}</p>
+      {% if pend03 %}<p class="nota-somente-leitura">{{ aviso_pend03 }}</p>{% endif %}
+    </div>
+    <div class="dialogo-rodape">
+      <button type="submit" class="botao" value="voltar">{{ t("Voltar") }}</button>
+      <button type="submit" class="botao perigo" value="gravar_agora">{{ t("Desligar e gravar agora") }}</button>
+      <button type="submit" class="botao primario" value="cancelar_programacao" autofocus>{{ t("Cancelar a programação") }}</button>
+    </div>
+  </form>
+</dialog>

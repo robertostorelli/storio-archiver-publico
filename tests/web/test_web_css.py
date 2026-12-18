@@ -43,7 +43,7 @@ FILES = [
         (f"components/{name}.css", "components")
         for name in (
             "botoes campos painel numero etiqueta aviso dialogo barra-uso vazio entrada menu menu-trilho "
-            "anel console tabela tabela-prioridade resultado estados paginas manual"
+            "anel console tabela tabela-prioridade resultado estados paginas manual agendador"
         ).split()
     ],
     ("utilities.css", "utilities"),

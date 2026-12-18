@@ -102,7 +102,16 @@ def test_retrato_unico_junta_as_partes(tmp_path: Path) -> None:
     bench = make_bench(tmp_path)
     services = make_services(bench)
     portrait = services.snapshot()
-    assert list(portrait) == ["flow", "scan", "settings", "connection", "warnings", "listeners", "degraded"]
+    assert list(portrait) == [
+        "flow",
+        "scan",
+        "settings",
+        "connection",
+        "schedule",
+        "warnings",
+        "listeners",
+        "degraded",
+    ]
     assert portrait["degraded"] == []
     assert portrait["flow"] == bench.service.snapshot() and portrait["flow"]["phase"] == "idle"
     assert portrait["scan"] == {"phase": "idle", "busy": False}
@@ -409,6 +418,7 @@ def test_montagem_dos_servicos(tmp_path: Path) -> None:
                 "scan",
                 "settings",
                 "connection",
+                "schedule",
                 "warnings",
                 "listeners",
                 "degraded",

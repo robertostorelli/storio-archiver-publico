@@ -35,6 +35,20 @@ SERVICES_CODES: dict[str, dict[str, str]] = {
     ),
     "SVC-FLOW-START": _info("INFO", "Fluxo de gravação iniciado.", "Archive flow started."),
     "SVC-FLOW-STOP": _info("WARNING", "Parada do fluxo pedida.", "Flow stop requested."),
+    "SVC-SCHED-ARM": _info(
+        "INFO", "Gravação programada pela tela (agendador).", "Recording scheduled from the screen."
+    ),
+    "SVC-SCHED-CANCEL": _info(
+        "WARNING", "Gravação programada cancelada pela tela.", "Scheduled recording cancelled."
+    ),
+    "SVC-SCHED-RUN-NOW": _info(
+        "WARNING",
+        "Agendador desligado com gravação programada: segue agora.",
+        "Scheduler turned off while armed: recording now.",
+    ),
+    "SVC-SCHED-SAVE-ONLY": _info(
+        "INFO", "Agendador salvo sem programar a gravação.", "Scheduler saved without scheduling."
+    ),
     "SVC-SNAPSHOT-FAIL": _info(
         "ERROR", "Uma parte do retrato do app falhou.", "A part of the app snapshot failed."
     ),

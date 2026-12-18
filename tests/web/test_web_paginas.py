@@ -284,6 +284,7 @@ def test_estado_do_momento(runtime: SimpleNamespace, client: TestClient) -> None
         "scan",
         "settings",
         "connection",
+        "schedule",
         "warnings",
         "listeners",
         "degraded",

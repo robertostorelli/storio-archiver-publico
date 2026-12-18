@@ -13,6 +13,7 @@ from storio_archiver.services.log_service import LogService
 from storio_archiver.services.monitor_service import MonitorService
 from storio_archiver.services.runtime import AwakeLike, FactoriesLike
 from storio_archiver.services.scan_service import ScanService
+from storio_archiver.services.schedule_service import ScheduleService
 from storio_archiver.services.settings_service import SettingsService
 from storio_archiver.services.sheet_watch import SheetWatch
 
@@ -42,8 +43,10 @@ def build_services(
         logs=LogService(runtime),
         watch=watch,
         quit=StopToken(),
+        schedule=ScheduleService(runtime, archive, settings, watch),
     )
     watch.set_listener(services.publish_warnings)
     settings.attach()
+    services.schedule.attach()
     runtime.services = services
     return services

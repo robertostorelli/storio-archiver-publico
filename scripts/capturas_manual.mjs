@@ -136,7 +136,7 @@ async function fotografarConfirmacao(aba, saida, seletor, nome) {
 async function capturarGravacao(aba, base, saida) {
   await ir(aba, base, '/gravacao');
   await fotografar(aba, saida, 'gravacao');
-  await fotografarConfirmacao(aba, saida, 'button[value="live"]', 'gravacao-confirmar-real');
+  await fotografarConfirmacao(aba, saida, 'button[value="live"]:not([hidden])', 'gravacao-confirmar-real');
   await fotografarConfirmacao(aba, saida, 'button[value="dryrun_sheet"]', 'gravacao-confirmar-planilha');
   await aba.click('button[value="dryrun"]');
   await aba.waitForTimeout(3500);
@@ -146,6 +146,36 @@ async function capturarGravacao(aba, base, saida) {
   await fotografar(aba, saida, 'gravacao-resultado');
   await rolarAte(aba, '.area-console');
   await fotografar(aba, saida, 'gravacao-console');
+}
+
+/** Uma janela do agendador que começa daqui a 3 h e acaba daqui a 9 h (o agora fica fora dela). */
+function janelaFechada() {
+  const hora = new Date().getHours();
+  const texto = (h) => `${String(h % 24).padStart(2, '0')}:00`;
+  return [texto(hora + 3), texto(hora + 9)];
+}
+
+/** Agendador: a pergunta de programar, o bloco programado (frase e linha do tempo) e o cancelamento. */
+async function capturarAgendador(aba, base, saida) {
+  await ir(aba, base, '/gravacao');
+  const [inicio, fim] = janelaFechada();
+  await aba.check('[data-agendador-caixa]');
+  await aba.fill('#inicio', inicio);
+  await aba.fill('#fim', fim);
+  await aba.click('[data-agendador-salvar]');
+  await aba.waitForSelector('#agendador-programar[open]');
+  await aba.waitForTimeout(300);
+  await fotografar(aba, saida, 'gravacao-agendador-programar');
+  await Promise.all([aba.waitForNavigation({ waitUntil: 'load' }), aba.click('#agendador-programar button[value="programar"]')]);
+  await aba.waitForSelector('.agendador[data-agenda="armed"]', { timeout: 20000 });
+  await aba.waitForTimeout(800);
+  await rolarAte(aba, '.area-acoes');
+  await fotografar(aba, saida, 'gravacao-agendador');
+  await Promise.all([aba.waitForNavigation({ waitUntil: 'load' }), aba.click('form[action="/gravacao/parar"] button.perigo')]);
+  await aba.waitForSelector('#resultado:not([hidden])', { timeout: 30000 });
+  await aba.uncheck('[data-agendador-caixa]');
+  await Promise.all([aba.waitForNavigation({ waitUntil: 'load' }), aba.click('[data-agendador-salvar]')]);
+  await Promise.all([aba.waitForNavigation({ waitUntil: 'load' }), aba.click('form[action="/gravacao/dispensar"] button')]);
 }
 
 /** Varredura: entrada, resultado, tabela e a confirmação de inclusão na planilha. */
@@ -254,6 +284,9 @@ async function principal() {
     await capturarDemais(aba, url, saida);
     await contexto.close();
     await capturarTamanhos(navegador, url, lang, saida);
+    const agenda = await abrirContexto(navegador, url, lang, NORMAL);  // por último: a espera muda o retrato
+    await capturarAgendador(agenda.aba, url, saida);
+    await agenda.contexto.close();
     await capturarRede(navegador, opcoes, lang, saida);
   } finally {
     await navegador.close();

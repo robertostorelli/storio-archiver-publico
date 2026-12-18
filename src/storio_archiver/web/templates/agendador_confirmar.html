@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% from "_pagina.html" import raiz, cabecalho, tokens with context %}
+{# Confirmação do agendador sem JavaScript: programar a gravação real (ligar ou salvar ligado sem nada
+   rodando) ou desligar com gravação programada esperando. Os mesmos textos dos diálogos. #}
+{% block titulo %}{{ t("Programar a gravação real?") if tipo == "programar" else t("Desligar o agendador?") }}{% endblock %}
+{% block conteudo %}
+{% set programar = tipo == "programar" %}
+{% set titulo = t("Programar a gravação real?") if programar else t("Desligar o agendador?") %}
+{% set pend03 = app.warnings.pend03 is true %}
+{% set inicio_html %}<strong class="mono">{{ inicio }}</strong>{% endset %}
+{% set fim_html %}<strong class="mono">{{ fim }}</strong>{% endset %}
+<div class="bento pagina-solo" id="pagina" {{ raiz("gravacao") }}>
+  {{ cabecalho(titulo, "", "") }}
+  <div class="area-avisos">{% include "_avisos.html" %}</div>
+  <section class="area-conteudo painel perigo" aria-labelledby="confirmar-agendador-titulo">
+    <header class="painel-topo"><h2 id="confirmar-agendador-titulo">{{ t("Agendador") }}</h2></header>
+    <div class="painel-corpo">
+      {% if programar %}
+      <p>{{ t("O app vai gravar sozinho, em modo REAL no servidor LTO Archiware P5, os itens da fila entre {inicio} e {fim}.") | e | replace("{inicio}", inicio_html) | replace("{fim}", fim_html) }}</p>
+      <p>{{ t("Se você só salvar, o agendador fica ligado, mas nada é gravado até você programar a gravação.") }}</p>
+      {% else %}
+      <p>{{ t("Há uma gravação programada esperando o horário. O que fazer com ela?") }}</p>
+      <p>{{ t("Cancelar a programação: o app não grava nada até você programar de novo.") }}</p>
+      <p>{{ t("Desligar e gravar agora: a gravação REAL no servidor LTO Archiware P5 começa em seguida, sem esperar o horário.") }}</p>
+      {% endif %}
+      <form method="post" action="/gravacao/agendador">
+        {{ tokens() }}
+        <input type="hidden" name="confirmado" value="1">
+        <input type="hidden" name="inicio" value="{{ inicio }}">
+        <input type="hidden" name="fim" value="{{ fim }}">
+        {% if ativo %}<input type="hidden" name="ativo" value="1">{% endif %}
+        {% if pend03 %}
+        <p>{{ t("A planilha está em somente leitura. A gravação em fita acontece, mas a planilha não é atualizada: status e Job ID não são gravados, e com o agendador ligado o mesmo item pode ser gravado de novo.") }}</p>
+        <p><label class="marcar"><input type="checkbox" name="ciente_somente_leitura" value="1" required>{{ t("Entendi: a planilha não vai ser atualizada") }}</label></p>
+        {% endif %}
+        <div class="botoes linha-acoes">
+          {% if programar %}
+          <button type="submit" class="botao primario" name="acao" value="programar">{{ icone("play") }}{{ t("Programar gravação") }}</button>
+          <button type="submit" class="botao" name="acao" value="so_salvar" formnovalidate>{{ t("Só salvar, sem programar") }}</button>
+          {% else %}
+          <button type="submit" class="botao primario" name="acao" value="cancelar_programacao" formnovalidate>{{ icone("parar") }}{{ t("Cancelar a programação") }}</button>
+          <button type="submit" class="botao perigo" name="acao" value="gravar_agora">{{ icone("play") }}{{ t("Desligar e gravar agora") }}</button>
+          {% endif %}
+          <a class="botao" href="/gravacao">{{ t("Voltar") }}</a>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

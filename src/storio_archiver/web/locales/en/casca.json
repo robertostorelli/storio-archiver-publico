@@ -1,8 +1,10 @@
 {
   "Situação": "Status",
   "P5": "P5",
-  "Agendador ligado, {inicio} às {fim}": "Scheduler on, {inicio} to {fim}",
-  "Agendador desligado": "Scheduler off",
+  "Programado para {inicio}": "Scheduled for {inicio}",
+  "Gravando no horário": "Recording in the window",
+  "Ligado, nada programado": "On, nothing scheduled",
+  "Parando": "Stopping",
   "Atalhos de teclado": "Keyboard shortcuts",
   "Mostrar os atalhos": "Show the shortcuts",
   "Ir para a Gravação": "Go to Recording",

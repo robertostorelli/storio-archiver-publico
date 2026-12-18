@@ -206,7 +206,16 @@ def test_409_em_html_e_em_json(runtime: SimpleNamespace) -> None:
     assert answer.status_code == 409
     body = answer.json()
     assert body["code"] == "busy" and body["app"]["flow"]["phase"] == "running"
-    assert set(body["app"]) == {"flow", "scan", "settings", "connection", "warnings", "listeners", "degraded"}
+    assert set(body["app"]) == {
+        "flow",
+        "scan",
+        "settings",
+        "connection",
+        "schedule",
+        "warnings",
+        "listeners",
+        "degraded",
+    }
 
 
 def test_web_action_registrado_sem_o_conteudo_dos_campos(
@@ -472,7 +481,7 @@ campo.value = '21:00';
 
 @pytest.mark.skipif(NODE is None, reason="Node não está instalado")
 def test_horario_recusado_pelo_navegador_nao_trava_o_envio() -> None:
-    """Completa ao sair; inválido marca aria-invalid e mostra a dica sem enviar; corrigido, envia."""
+    """Completa ao sair sem enviar; inválido marca aria-invalid e mostra a dica; só o Enter envia."""
     code = (
         f"import {{ mascararHorario }} from '{(JS / 'formularios.js').as_uri()}';"
         + FAKE_FIELD
@@ -485,7 +494,7 @@ def test_horario_recusado_pelo_navegador_nao_trava_o_envio() -> None:
         "campo.disparar('keydown', { key: 'Enter' });"
         "console.log(JSON.stringify([invalido, completou, formulario.envios]));"
     )
-    assert run_node(code) == [[0, "25:70", "true", False], [1, "22:30", None, True], 1]
+    assert run_node(code) == [[0, "25:70", "true", False], [0, "22:30", None, True], 1]
 
 
 @pytest.mark.skipif(NODE is None, reason="Node não está instalado")
@@ -503,15 +512,15 @@ def test_setas_mexem_no_horario_sem_enviar() -> None:
 
 
 @pytest.mark.skipif(NODE is None, reason="Node não está instalado")
-def test_horario_sem_mudanca_nao_envia() -> None:
-    """Sair do campo ou Enter sem mudar o valor não envia nada."""
+def test_sair_do_horario_nao_envia_e_enter_salva() -> None:
+    """Formulário único: sair do campo não envia nada; Enter envia pelo Salvar (caixa e horário juntos)."""
     code = (
         f"import {{ mascararHorario }} from '{(JS / 'formularios.js').as_uri()}';"
         + FAKE_FIELD
         + "mascararHorario(campo); campo.disparar('blur'); campo.disparar('keydown', { key: 'Enter' });"
         "console.log(JSON.stringify([formulario.envios, formulario.avisos]));"
     )
-    assert run_node(code) == [0, 0]
+    assert run_node(code) == [1, 0]
 
 
 FAKE_PAGE = """

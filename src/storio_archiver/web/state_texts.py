@@ -9,12 +9,12 @@ from storio_archiver.logs import codes as log_codes
 from storio_archiver.services import text_codes
 from storio_archiver.web.i18n import EN, N_, Texts
 
-PARTS = ("flow", "scan", "settings", "connection")
+PARTS = ("flow", "scan", "settings", "connection", "schedule")
 I18N = "i18n"
 CELL_EXACT = (N_("Não Logado"), N_("Não Cadastrado"))
 CELL_PREFIXES = (N_("Erro P5: "), N_("Logado"))
 LOG_CODE_RE = re.compile(r"\[DEV: code=([A-Z][A-Z0-9-]*)")
-EVENT_PARTS = {"FLOW": "flow", "SCAN": "scan", "SETTINGS": "settings"}
+EVENT_PARTS = {"FLOW": "flow", "SCAN": "scan", "SETTINGS": "settings", "SCHEDULE": "schedule"}
 
 
 def part_with_texts(part: str, value: dict[str, Any]) -> dict[str, Any]:
@@ -27,7 +27,7 @@ def part_with_texts(part: str, value: dict[str, Any]) -> dict[str, Any]:
 
 
 def with_texts(app: dict[str, Any]) -> dict[str, Any]:
-    """Devolve uma cópia rasa do retrato em que flow, scan, settings e connection ganham "i18n"."""
+    """Devolve uma cópia rasa do retrato em que flow, scan, settings, connection e schedule ganham "i18n"."""
     if not isinstance(app, dict):
         return app
     out = dict(app)

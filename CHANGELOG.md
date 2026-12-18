@@ -15,7 +15,49 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
-Nada ainda depois da 3.0.0-rc.5.
+Nada ainda depois da 3.0.0-rc.6.
+
+## [3.0.0-rc.6] - 2026-12-18
+
+O agendador "não funcionava" porque ligar a caixa só guardava a configuração: quem grava é a gravação
+programada, que só existia quando o app abria com o agendador ligado. Agora a tela diz o que está
+programado e pergunta antes de cada passo que grava (ou deixa de gravar) de verdade.
+
+### Adicionado
+
+- **Frase de estado no bloco Agendador**: "Desligado", "Ligado, mas nada programado: clique em
+  Programar gravação", "Programado: começa hoje às 21:00 (em 5 h 12 min)", "Gravando no horário, até
+  06:00 (faltam 3 h)", fila vazia vigiando a planilha e "Parando". Ela se atualiza sozinha.
+- **Linha do tempo de 24 horas** com a janela pintada (dois pedaços quando passa da meia-noite), a
+  marca de agora e a duração ("9 h, passa da meia-noite").
+- Atalhos **Noite 21:00–06:00** e **Madrugada 00:00–06:00**, que preenchem De e Até.
+- A barra lateral mostra "Programado para 21:00", "Ligado, nada programado" ou "Desligado".
+- Cada programação, cancelamento, "desligar e gravar agora" e "só salvar" fica no log com um código
+  próprio (`SVC-SCHED-*`), com a origem e a hora.
+
+### Alterado
+
+- **Ligar o agendador agora programa a gravação** (diferente do Bufalos): ao ligar a caixa, ou salvar o
+  horário com ela ligada, sem nada rodando, o app pergunta se deve programar a gravação real, com a
+  mesma confirmação de "Iniciar gravação real" (e o aviso extra quando a planilha está em somente
+  leitura). "Só salvar, sem programar" faz como antes.
+- **Desligar o agendador com gravação programada pede confirmação** (diferente do Bufalos): "Cancelar a
+  programação", "Desligar e gravar agora" (a gravação real começa na hora, como no Bufalos) ou "Voltar".
+  Com um item gravando, desligar só salva e a fila segue sem esperar horário.
+- O bloco Agendador virou um formulário só: a caixa não grava sozinha, e o botão **Salvar** grava a
+  caixa e o horário juntos.
+- O botão principal muda de nome: "Programar gravação (começa às 21:00)" com o agendador ligado, ou
+  "Iniciar gravação real (dentro do horário)" quando já é a hora.
+- Durante a espera do agendador, **Parar** aparece como **Cancelar programação** e a mensagem diz que o
+  app não grava até você programar de novo.
+- "Ignorar o agendador nesta simulação" (só no modo debug) foi para o bloco Agendador.
+
+### Corrigido
+
+- Ligar a caixa do agendador não deixa mais o app parado sem avisar: a tela mostra que nada está
+  programado e oferece programar.
+- Desmarcar o agendador com a gravação esperando não envia mais um job real ao P5 sem confirmação.
+- Um "Iniciar gravação real" recusado (gravação já rodando) não grava mais a caixa e o horário da tela.
 
 ## [3.0.0-rc.5] - 2026-12-14
 

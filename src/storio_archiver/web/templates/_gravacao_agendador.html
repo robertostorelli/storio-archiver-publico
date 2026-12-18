@@ -1,0 +1,65 @@
+{% from "_icones.html" import icone %}
+{% from "_pagina.html" import tokens with context %}
+{% from "_estados.html" import marca, texto with context %}
+{% from "_agendador_linha.html" import linha_do_tempo with context %}
+{# Agendador: frase de estado (schedule.text, calculada no servidor), linha do tempo de 24 h e o formulário
+   único (caixa + horário + Salvar). Ligar ou salvar ligado sem nada rodando oferece programar a gravação;
+   desligar com gravação programada esperando pede confirmação (diálogos com JS, página sem JS). #}
+{% set agenda = app.schedule or {} %}
+{% set pend03 = app.warnings.pend03 is true %}
+{% set planilha = debug and acesso.is_local %}
+{% set horario = "([01]?[0-9]|2[0-3]):[0-5][0-9]" %}
+{% set etiquetas = [("off", "", t("Desligado")), ("unarmed", "atencao", t("Nada programado")), ("armed", "bom", t("Programado")), ("running", "bom", t("No horário")), ("stopping", "atencao", t("Parando"))] %}
+<section class="area-agendador painel agendador" aria-labelledby="agendador-titulo" {{ marca(app, "ativo:settings.scheduler_enabled ocupado:flow.busy esperando:schedule.waiting agenda:schedule.state") }}>
+  <header class="painel-topo">
+    <h2 id="agendador-titulo">{{ t("Agendador") }}</h2>
+    {% for chave, classe, nome in etiquetas %}
+    <span class="etiqueta {{ classe }}" data-mostra-igual="schedule.summary:{{ chave }}"{% if agenda.summary != chave %} hidden{% endif %}><span class="ponto"></span>{{ nome }}</span>
+    {% endfor %}
+  </header>
+  <div class="painel-corpo">
+    <p class="agendador-frase" id="agendador-frase" role="status" data-texto="schedule.text" data-traduz>{{ texto("schedule.text") }}</p>
+    {{ linha_do_tempo(agenda) }}
+    {% if acesso.can_control %}
+    <form id="form-agendador" class="agendador-form" method="post" action="/gravacao/agendador" data-agendador>
+      {{ tokens() }}
+      <input type="hidden" name="acao" value="salvar" data-agendador-acao>
+      <input type="hidden" name="confirmado" value="1" disabled data-confirmado>
+      {% if pend03 %}<input type="hidden" name="ciente_somente_leitura" value="1" disabled data-confirmado>{% endif %}
+      {% if planilha %}<input type="hidden" name="ciente_planilha" value="1" disabled data-confirmado>{% endif %}
+      <label class="marcar"><input type="checkbox" name="ativo" value="1" data-marcado="settings.scheduler_enabled" data-agendador-caixa{% if cfg.scheduler_enabled %} checked{% endif %}>{{ t("Agendador ativo") }}</label>
+      <div class="linha-campos">
+        {% for campo, rotulo, valor in (("inicio", t("De"), cfg.scheduler_start), ("fim", t("Até"), cfg.scheduler_end)) %}
+        <div class="campo">
+          <label class="rotulo" for="{{ campo }}">{{ rotulo }}</label>
+          <input class="entrada-texto mono" type="text" id="{{ campo }}" name="{{ campo }}" value="{{ valor }}" inputmode="numeric" maxlength="5" pattern="{{ horario }}" aria-describedby="{{ campo }}-erro" data-horario data-campo="settings.scheduler_{{ 'start' if campo == 'inicio' else 'end' }}">
+          <p class="dica erro" id="{{ campo }}-erro" hidden>{{ t("Use HH:MM, de 00:00 a 23:59.") }}</p>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="botoes atalhos-horario so-com-js" role="group" aria-label="{{ t('Horários prontos') }}">
+        <button type="button" class="botao pequeno" data-preenche-horario="21:00-06:00">{{ t("Noite 21:00–06:00") }}</button>
+        <button type="button" class="botao pequeno" data-preenche-horario="00:00-06:00">{{ t("Madrugada 00:00–06:00") }}</button>
+      </div>
+      <div class="botoes linha-acoes">
+        <button type="submit" class="botao" data-agendador-salvar>{{ t("Salvar") }}</button>
+      </div>
+      <p class="dica">{{ t("Salvar grava a caixa e o horário juntos. Ligado, o app só grava se houver gravação programada.") }}</p>
+      {% if planilha %}
+      <label class="marcar agendador-teste"><input type="checkbox" name="ignorar_agendador" value="1">{{ t("Ignorar o agendador nesta simulação") }}</label>
+      <p class="dica">{{ t("Só para teste (modo debug): vale para Simular gravação e Simular gravando na planilha.") }}</p>
+      {% endif %}
+    </form>
+    {% include "_agendador_dialogos.html" %}
+    {% else %}
+    <dl class="pares">
+      <dt>{{ t("Agendador ativo") }}</dt>
+      <dd><span data-mostra="settings.scheduler_enabled"{% if not cfg.scheduler_enabled %} hidden{% endif %}>{{ t("Sim") }}</span><span data-esconde="settings.scheduler_enabled"{% if cfg.scheduler_enabled %} hidden{% endif %}>{{ t("Não") }}</span></dd>
+      <dt>{{ t("De") }}</dt><dd class="mono" data-texto="settings.scheduler_start">{{ cfg.scheduler_start }}</dd>
+      <dt>{{ t("Até") }}</dt><dd class="mono" data-texto="settings.scheduler_end">{{ cfg.scheduler_end }}</dd>
+      <dt>{{ t("Processar Logado") }}</dt>
+      <dd><span data-mostra="settings.processar_logado"{% if not cfg.processar_logado %} hidden{% endif %}>{{ t("Sim") }}</span><span data-esconde="settings.processar_logado"{% if cfg.processar_logado %} hidden{% endif %}>{{ t("Não") }}</span></dd>
+    </dl>
+    {% endif %}
+  </div>
+</section>

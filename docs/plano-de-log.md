@@ -671,6 +671,10 @@ registra o nível do log que voltou ao padrão no prazo escolhido. O `WEB-ACTION
 | `SVC-SCAN-END` | DEBUG | Thread da varredura terminou. |
 | `SVC-SCAN-START` | INFO | Varredura iniciada pela tela. |
 | `SVC-SCAN-WATCH-FAIL` | WARNING | Falha ao avisar o estado da planilha. |
+| `SVC-SCHED-ARM` | INFO | Gravação programada pela tela (agendador). |
+| `SVC-SCHED-CANCEL` | WARNING | Gravação programada cancelada pela tela. |
+| `SVC-SCHED-RUN-NOW` | WARNING | Agendador desligado com gravação programada: segue agora. |
+| `SVC-SCHED-SAVE-ONLY` | INFO | Agendador salvo sem programar a gravação. |
 | `SVC-SNAPSHOT-FAIL` | ERROR | Uma parte do retrato do app falhou. |
 | `SVC-SUPPORT-ZIP` | INFO | Arquivo de suporte gerado. |
 | `SVC-TLS-FAIL` | ERROR | Não foi possível preparar o certificado do HTTPS. |

@@ -11,6 +11,7 @@ from storio_archiver.p5.tracker import IDLE_ACTION
 from storio_archiver.scanner.summary import TABLE_HEADINGS
 from storio_archiver.services import flow_texts as ft
 from storio_archiver.services import scan_state as ss
+from storio_archiver.services import schedule_status as sch
 from storio_archiver.services.monitor_service import NO_ACTIVITY_TEXT, NO_JOB_TEXT
 from storio_archiver.services.settings_texts import SSH_OFF_TEXT
 
@@ -59,6 +60,23 @@ TEMPLATES: dict[str, str] = {
     "flow.result.text.no_work": ft.TEXT_NO_WORK.format(status_desc=ft.STATUS_DESC_DEFAULT),
     "flow.result.text.stopped": ft.TEXT_STOPPED,
     "flow.result.text.critical": ft.TEXT_CRITICAL,
+    "schedule.text.off": sch.TEXT_OFF,
+    "schedule.text.off_running": sch.TEXT_OFF_RUNNING,
+    "schedule.text.unarmed": sch.TEXT_UNARMED,
+    "schedule.text.unarmed_inside": sch.TEXT_UNARMED_INSIDE,
+    "schedule.text.armed_today": sch.TEXT_ARMED_TODAY,
+    "schedule.text.armed_tomorrow": sch.TEXT_ARMED_TOMORROW,
+    "schedule.text.recording": sch.TEXT_RECORDING,
+    "schedule.text.recording_always": sch.TEXT_RECORDING_ALWAYS,
+    "schedule.text.finishing": sch.TEXT_FINISHING,
+    "schedule.text.watching": sch.TEXT_WATCHING,
+    "schedule.text.watching_always": sch.TEXT_WATCHING_ALWAYS,
+    "schedule.text.retry": sch.TEXT_RETRY,
+    "schedule.text.retry_always": sch.TEXT_RETRY_ALWAYS,
+    "schedule.text.stopping": sch.TEXT_STOPPING,
+    "schedule.window.overnight": sch.WINDOW_OVERNIGHT,
+    "schedule.window.same_day": sch.WINDOW_SAME_DAY,
+    "schedule.window.always": sch.WINDOW_ALWAYS,
     "scan.status_text.ready": ss.STATUS_READY,
     "scan.status_text.connecting": ss.STATUS_CONNECTING,
     "scan.status_text.querying": "Consultando catálogo do Archiware P5...",
@@ -133,6 +151,8 @@ FIELDS: dict[str, tuple[str, ...]] = {
     "flow.inferred_text": ("flow.inferred.line",),
     "flow.result.title": _codes("flow.result.title."),
     "flow.result.text": _codes("flow.result.text."),
+    "schedule.text": _codes("schedule.text."),
+    "schedule.window_text": _codes("schedule.window."),
     "scan.status_text": _codes("scan.status_text."),
     "scan.selection_text": ("scan.selection_text",),
     "scan.export_text": _codes("scan.export_text."),

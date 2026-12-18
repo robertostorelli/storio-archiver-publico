@@ -1,6 +1,6 @@
 // Formulários: confirmação no diálogo do Storio (data-confirma), envio ao mudar uma caixa
 // (data-envia-ao-mudar) e a máscara rica HH:MM dos campos do agendador (data-horario): 21h30,
-// "9" vira "09:", completa ao sair, setas mexem na hora ou no minuto e horário inválido não envia.
+// "9" vira "09:", completa ao sair, setas mexem na hora ou no minuto e horário inválido mostra o erro.
 
 /** Quem pediu a confirmação: o botão que enviou ou o próprio formulário (o botão ganha). */
 function origemDaConfirmacao(formulario, botao) {
@@ -115,15 +115,16 @@ function marcarHorario(campo, valido) {
   if (dica) dica.hidden = valido;
 }
 
-/** Envia pelo primeiro botão visível ("Salvar horário") só se mudou e é válido; inválido mostra a dica. */
+/** Confere o campo: vazio ou HH:MM válido passa; o resto marca aria-invalid e mostra a dica. */
+function conferirHorario(campo) {
+  const valido = campo.value === '' || HORARIO_VALIDO.test(campo.value);
+  marcarHorario(campo, valido);
+  return valido;
+}
+
+/** Enter: envia pelo primeiro botão visível do próprio formulário ("Salvar"), se o horário é válido. */
 function enviarHorario(campo) {
-  if (campo.value === campo.dataset.original || campo.dataset.enviado === '1' || !campo.form) return;
-  if (!HORARIO_VALIDO.test(campo.value)) {
-    marcarHorario(campo, false);
-    return;
-  }
-  marcarHorario(campo, true);
-  campo.dataset.enviado = '1';
+  if (!campo.form || !conferirHorario(campo) || campo.value === '') return;
   campo.form.requestSubmit(campo.form.querySelector('button[type="submit"]:not([hidden])') || undefined);
 }
 
@@ -150,7 +151,7 @@ function teclaDoHorario(campo, evento) {
   }
 }
 
-/** Digitando ou colando: aplica a máscara e envia ao completar 5 caracteres válidos. */
+/** Digitando ou colando: aplica a máscara e marca o erro quando os 5 caracteres não formam um horário. */
 function digitarHorario(campo, evento) {
   const apagando = String(evento.inputType || '').startsWith('delete');
   const formatado = formatarHorario(campo.value, apagando);
@@ -158,10 +159,12 @@ function digitarHorario(campo, evento) {
   campo.dataset.alterado = '1';
   const completo = formatado.length === 5;
   marcarHorario(campo, !completo || HORARIO_VALIDO.test(formatado));
-  if (completo) enviarHorario(campo);
 }
 
-/** Liga a máscara a um campo de horário: envia ao completar, ao sair ou com Enter, se mudou. */
+/**
+ * Liga a máscara a um campo de horário: completa e confere ao sair; só o Enter envia (pelo "Salvar").
+ * Nada é enviado sozinho: o formulário do agendador grava caixa e horário juntos no botão Salvar.
+ */
 export function mascararHorario(campo) {
   campo.dataset.original = campo.value;
   campo.addEventListener('focus', () => {
@@ -170,7 +173,7 @@ export function mascararHorario(campo) {
   campo.addEventListener('input', (evento) => digitarHorario(campo, evento));
   campo.addEventListener('blur', () => {
     campo.value = completarHorario(campo.value);
-    enviarHorario(campo);
+    conferirHorario(campo);
   });
   campo.addEventListener('keydown', (evento) => teclaDoHorario(campo, evento));
 }

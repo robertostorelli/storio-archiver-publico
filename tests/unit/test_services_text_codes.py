@@ -51,7 +51,7 @@ def test_todo_codigo_esta_em_algum_campo_e_tem_nome_valido() -> None:
     listed = {code for codes in text_codes.FIELDS.values() for code in codes}
     assert listed == set(text_codes.TEMPLATES)
     for code in text_codes.TEMPLATES:
-        assert code.split(".")[0] in ("flow", "scan", "settings", "connection", "monitor"), code
+        assert code.split(".")[0] in ("flow", "scan", "settings", "connection", "monitor", "schedule"), code
         assert all(part.replace("_", "").isalpha() and part.islower() for part in code.split(".")), code
 
 

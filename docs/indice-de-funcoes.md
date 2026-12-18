@@ -130,6 +130,8 @@ primeira linha do docstring; o contrato entre os módulos está em [`arquitetura
 | `storio_archiver.services.scan_ports` | Formato do que o serviço de varredura recebe (runtime, fábricas, aviso da planilha) e as chamadas dele. |
 | `storio_archiver.services.scan_service` | Varredura, seleção, ordenação, exportação e inclusão na planilha, com o estado único no servidor. |
 | `storio_archiver.services.scan_state` | Estado da varredura no servidor, o retrato dele e as mudanças que cada evento faz (gui.py:1078-1135). |
+| `storio_archiver.services.schedule_service` | Agendador pela tela: programar a gravação ao ligar, confirmar ao desligar e publicar a frase de estado. |
+| `storio_archiver.services.schedule_status` | Frase de estado do agendador: função pura sobre fluxo, configuração e hora (a regra da janela do fluxo). |
 | `storio_archiver.services.settings_log_revert` | Nível do log que volta ao padrão sozinho: o prazo de cada destino e a assinatura do TICK. |
 | `storio_archiver.services.settings_network` | O que as configurações sabem da rede: endereços desta máquina e o certificado do HTTPS guardado. |
 | `storio_archiver.services.settings_service` | Configurações pela tela: chaves vivas, rede, senha (só o hash), HTTPS, níveis de log e importação. |
@@ -162,7 +164,8 @@ primeira linha do docstring; o contrato entre os módulos está em [`arquitetura
 | `storio_archiver.web.middleware` | Guardião das requisições: Host, rede, sessão, papel, origem, CSRF e cabeçalhos de segurança. |
 | `storio_archiver.web.routes` | Rotas da interface web, separadas por assunto (páginas, entrada e eventos). |
 | `storio_archiver.web.routes.api` | API do M0: saúde, estado do momento e eventos por cursor (JSON e SSE). |
-| `storio_archiver.web.routes.archive` | Ações da Gravação: iniciar, parar, dispensar o resultado, Processar Logado e agendador. |
+| `storio_archiver.web.routes.archive` | Ações da Gravação: iniciar, parar, dispensar o resultado e Processar Logado (agendador: outro módulo). |
+| `storio_archiver.web.routes.archive_schedule` | Agendador da Gravação: formulário único (caixa e horário), confirmação de programar e de desligar. |
 | `storio_archiver.web.routes.auth` | Entrada e saída: token da janela local, senha pela rede, sair e troca de idioma. |
 | `storio_archiver.web.routes.help` | Página Ajuda: manual no idioma da tela, novidades do CHANGELOG, dados do app e imagens do manual. |
 | `storio_archiver.web.routes.logs` | Log: histórico paginado do ingest.log, com filtro e busca, cópia do log inteiro e o .zip para o suporte. |
@@ -2040,6 +2043,7 @@ Arquivo: `src/storio_archiver/services/hub.py`
 | `default_part` | `def default_part(name: str, runtime: ServiceRuntime) -> dict[str, Any]` | Devolve o padrão de uma parte do retrato (todas as chaves do retrato real); nunca levanta. |
 | `Services` | `class Services` | Os serviços desta execução, entregues à web em `runtime.services`. |
 | `Services.snapshot` | `def snapshot(self) -> dict[str, Any]` | Devolve o retrato único do app; parte que falhar vira a última leitura boa (ou o padrão). |
+| `Services._schedule` | `def _schedule(self, flow: dict[str, Any], settings: dict[str, Any]) -> dict[str, Any]` | Calcula o retrato do agendador com os retratos já lidos e a hora de agora (nunca levanta). |
 | `Services.warnings` | `def warnings(self) -> dict[str, Any]` | Devolve os quatro avisos: PEND-01, PEND-02, PEND-03 e configuração ausente. |
 | `Services._warnings` | `def _warnings(self, flow: dict[str, Any], settings: dict[str, Any]) -> dict[str, Any]` | Monta os avisos a partir dos retratos do fluxo e das configurações já lidos. |
 | `Services._part` | `def _part(self, name: str, read: Callable[[], Any], degraded: list[str]) -> dict[str, Any]` | Lê uma parte do retrato sem deixar erro subir; a que falha entra em `degraded`. |
@@ -2289,6 +2293,51 @@ Arquivo: `src/storio_archiver/services/scan_state.py`
 | `apply_insert_started` | `def apply_insert_started(state: ScanState, count: int) -> None` | Prepara o estado para uma inclusão aceita (gui.py:757-758). |
 | `apply_insert_result` | `def apply_insert_result(state: ScanState, payload: dict[str, Any]) -> None` | Aplica o resultado da inclusão: aviso, frase e atualização otimista da tabela (gui.py:1111-1135). |
 | `apply_insert_ended` | `def apply_insert_ended(state: ScanState) -> None` | Fecha a inclusão: solta a marca e soma a revisão (a tabela pode ter mudado). |
+
+### `storio_archiver.services.schedule_service`
+
+Agendador pela tela: programar a gravação ao ligar, confirmar ao desligar e publicar a frase de estado.
+
+Arquivo: `src/storio_archiver/services/schedule_service.py`
+
+| Nome | Assinatura | Resumo |
+|---|---|---|
+| `ScheduleRequest` | `class ScheduleRequest` | O que o formulário do agendador mandou: caixa, horários, a escolha e as confirmações. |
+| `worst_code` | `def worst_code(*codes: str) -> str` | Escolhe, entre os códigos de duas gravações, o que a pessoa precisa saber primeiro. |
+| `ScheduleService` | `class ScheduleService` | Liga o formulário do agendador ao fluxo: arma, cancela e segue, sempre com confirmação na tela. |
+| `ScheduleService.__init__` | `def __init__(self, runtime: ServiceRuntime, archive: Any, settings: Any, watch: Any) -> None` | Guarda as dependências; não assina nada (isso é no attach). |
+| `ScheduleService.status` | `def status(self) -> dict[str, Any]` | Devolve o retrato do agendador calculado agora. |
+| `ScheduleService.attach` | `def attach(self) -> None` | Assina o barramento: cada FLOW ou SETTINGS recalcula e publica SCHEDULE se mudou. |
+| `ScheduleService.detach` | `def detach(self) -> None` | Cancela a assinatura; pode ser chamado mais de uma vez. |
+| `ScheduleService._on_event` | `def _on_event(self, event: Event) -> None` | Ouvinte do barramento: só os eventos de fluxo e de configuração interessam. |
+| `ScheduleService.save` | `def save(self, request: ScheduleRequest) -> str` | Salva o formulário do agendador e, conforme o caso, pede confirmação, arma, cancela ou segue. |
+| `ScheduleService._arm_choice` | `def _arm_choice(self, request: ScheduleRequest) -> str` | Ligado e nada rodando: programar (com confirmação), só salvar, ou perguntar. |
+| `ScheduleService.arm` | `def arm(self, request: ScheduleRequest) -> str` | Inicia o fluxo real em modo agendador (como o início automático, mas pela tela) e registra. |
+| `ScheduleService._disable_choice` | `def _disable_choice(self, request: ScheduleRequest) -> str` | Desligar com gravação programada esperando: cancelar a programação ou gravar agora (confirmado). |
+| `ScheduleService.stop` | `def stop(self, origin: str='') -> str` | Parar pela tela: durante a espera do agendador, vira "cancelar a programação". |
+| `ScheduleService._persist` | `def _persist(self, request: ScheduleRequest) -> str` | Grava a caixa (com a linha [CONFIG] do legado, se mudou) e a janela de uma vez. |
+| `ScheduleService._log` | `def _log(self, level: str, message: str, request: ScheduleRequest, code: str) -> None` | Registra a decisão com a origem, a janela e a hora do pedido. |
+
+### `storio_archiver.services.schedule_status`
+
+Frase de estado do agendador: função pura sobre fluxo, configuração e hora (a regra da janela do fluxo).
+
+Arquivo: `src/storio_archiver/services/schedule_status.py`
+
+| Nome | Assinatura | Resumo |
+|---|---|---|
+| `duration_text` | `def duration_text(minutes: int) -> str` | Escreve uma duração em horas e minutos: "5 h 12 min", "5 h" ou "12 min" (mínimo 1 min). |
+| `parse_clock` | `def parse_clock(text: str) -> dt_time \| None` | Lê HH:MM como o agendador do fluxo; texto torto devolve None. |
+| `minutes_until` | `def minutes_until(now: datetime, target: dt_time) -> tuple[int, bool]` | Minutos (arredondados para cima) até a próxima vez que o relógio marca `target`, e se é amanhã. |
+| `window_segments` | `def window_segments(start: dt_time \| None, end: dt_time \| None) -> list[list[int]]` | Trechos [início, largura] da janela em minutos do dia (dois quando cruza a meia-noite). |
+| `window_text` | `def window_text(start: dt_time \| None, end: dt_time \| None) -> str` | Duração da janela: "9 h, passa da meia-noite", "8 h, no mesmo dia" ou o dia todo. |
+| `inside_window` | `def inside_window(start: dt_time \| None, end: dt_time \| None, now: datetime) -> tuple[bool, str]` | Aplica a mesma regra do fluxo (archive.schedule.window_rule); horário torto libera, como no legado. |
+| `_off_state` | `def _off_state(flow: dict[str, Any]) -> str` | Agendador desligado: com fluxo rodando, a fila segue sem esperar horário. |
+| `_running_state` | `def _running_state(flow: dict[str, Any], inside: bool) -> str` | Agendador ligado com fluxo: programado, gravando, terminando o item, vigiando ou parando. |
+| `pick_state` | `def pick_state(flow: dict[str, Any], enabled: bool, inside: bool) -> str` | Escolhe o estado do agendador a partir do fluxo, da caixa e de estar dentro da janela. |
+| `phrase` | `def phrase(state: str, rule: str, start_text: str, end_text: str, now: datetime) -> tuple[str, str, int]` | Monta a frase do estado e devolve (frase, dia do próximo início, minutos que faltam). |
+| `button_of` | `def button_of(state: str, inside: bool) -> str` | Rótulo do botão principal: Programar (fora do horário), Iniciar dentro do horário ou o comum. |
+| `schedule_status` | `def schedule_status(flow: dict[str, Any], settings: dict[str, Any], now: datetime) -> dict[str, Any]` | Retrato do agendador para a tela: estado, frase, botão, resumo da barra e a linha do tempo. |
 
 ### `storio_archiver.services.settings_log_revert`
 
@@ -2859,7 +2908,7 @@ Arquivo: `src/storio_archiver/web/routes/api.py`
 
 ### `storio_archiver.web.routes.archive`
 
-Ações da Gravação: iniciar, parar, dispensar o resultado, Processar Logado e agendador.
+Ações da Gravação: iniciar, parar, dispensar o resultado e Processar Logado (agendador: outro módulo).
 
 Arquivo: `src/storio_archiver/web/routes/archive.py`
 
@@ -2870,10 +2919,22 @@ Arquivo: `src/storio_archiver/web/routes/archive.py`
 | `unconfirmed` | `def unconfirmed(modo: str, confirmado: str, ciente_planilha: str) -> bool` | Diz se o início ainda pede a página de confirmação (real sempre; simulação na planilha também). |
 | `ignores_schedule` | `def ignores_schedule(action: Action, modo: str, ignorar_agendador: str) -> bool` | Diz se a simulação ignora o agendador (só simulações, com debug e pelo papel local). |
 | `start` | `def start(request: Request, access: Annotated[Access, Depends(CONTROL)], form_token: Annotated[str, Form()]='', modo: Annotated[str, Form()]='', confirmado: Annotated[str, Form()]='', ciente_somente_leitura: Annotated[str, Form()]='', ciente_planilha: Annotated[str, Form()]='', ignorar_agendador: Annotated[str, Form()]='', inicio: Annotated[str, Form()]='', fim: Annotated[str, Form()]='', ativo: Annotated[str, Form()]='') -> Response` | Inicia a gravação: a real e a simulação na planilha pedem confirmação; o horário é salvo antes. |
-| `stop` | `def stop(request: Request, access: Annotated[Access, Depends(CONTROL)], form_token: Annotated[str, Form()]='') -> Response` | Pede a parada do fluxo; a mensagem é o texto de parada do próprio retrato. |
+| `stop` | `def stop(request: Request, access: Annotated[Access, Depends(CONTROL)], form_token: Annotated[str, Form()]='') -> Response` | Pede a parada do fluxo; na espera do agendador é "cancelar a programação", com a mensagem dela. |
 | `dismiss` | `def dismiss(request: Request, access: Annotated[Access, Depends(CONTROL)], form_token: Annotated[str, Form()]='') -> Response` | Dispensa o resultado final guardado (para todos: o estado é do servidor). |
 | `processar_logado` | `def processar_logado(request: Request, access: Annotated[Access, Depends(CONTROL)], form_token: Annotated[str, Form()]='', ativo: Annotated[str, Form()]='') -> Response` | Liga ou desliga o Processar Logado (vale na hora, inclusive para o fluxo em andamento). |
-| `scheduler` | `def scheduler(request: Request, access: Annotated[Access, Depends(CONTROL)], form_token: Annotated[str, Form()]='', acao: Annotated[str, Form()]='', ativo: Annotated[str, Form()]='', inicio: Annotated[str, Form()]='', fim: Annotated[str, Form()]='') -> Response` | Alterna o agendador ou salva o horário (salvar grava também a caixa, para valer sem JavaScript). |
+
+### `storio_archiver.web.routes.archive_schedule`
+
+Agendador da Gravação: formulário único (caixa e horário), confirmação de programar e de desligar.
+
+Arquivo: `src/storio_archiver/web/routes/archive_schedule.py`
+
+| Nome | Assinatura | Resumo |
+|---|---|---|
+| `schedule_confirm_url` | `def schedule_confirm_url(kind: str, inicio: str, fim: str, ativo: bool) -> str` | Monta o endereço da confirmação do agendador (programar ou desligar) com os campos recebidos. |
+| `window_detail` | `def window_detail(inicio: str, fim: str) -> str` | Texto curto da janela para o detalhe da mensagem ("21:00–06:00"). |
+| `scheduler` | `def scheduler(request: Request, access: Annotated[Access, Depends(CONTROL)], form_token: Annotated[str, Form()]='', acao: Annotated[str, Form()]='', ativo: Annotated[str, Form()]='', inicio: Annotated[str, Form()]='', fim: Annotated[str, Form()]='', confirmado: Annotated[str, Form()]='', ciente_somente_leitura: Annotated[str, Form()]='') -> Response` | Salva caixa e horário juntos; ligar oferece programar e desligar com programação pede confirmação. |
+| `confirm_schedule` | `def confirm_schedule(request: Request, access: Annotated[Access, Depends(CONTROL)], tipo: str='', inicio: str='', fim: str='', ativo: str='') -> Response` | Mostra a confirmação do agendador sem JavaScript: programar a gravação ou desligar com programação. |
 
 ### `storio_archiver.web.routes.auth`
 
@@ -3194,7 +3255,7 @@ Arquivo: `src/storio_archiver/web/state_texts.py`
 | Nome | Assinatura | Resumo |
 |---|---|---|
 | `part_with_texts` | `def part_with_texts(part: str, value: dict[str, Any]) -> dict[str, Any]` | Devolve uma cópia rasa da parte com a chave "i18n"; parte vazia ou já marcada fica como está. |
-| `with_texts` | `def with_texts(app: dict[str, Any]) -> dict[str, Any]` | Devolve uma cópia rasa do retrato em que flow, scan, settings e connection ganham "i18n". |
+| `with_texts` | `def with_texts(app: dict[str, Any]) -> dict[str, Any]` | Devolve uma cópia rasa do retrato em que flow, scan, settings, connection e schedule ganham "i18n". |
 | `event_with_texts` | `def event_with_texts(data: dict[str, Any]) -> dict[str, Any]` | Devolve o dicionário de um evento com "i18n" na parte do retrato que ele leva (cópia). |
 | `translate` | `def translate(segments: list[Any], t: Texts) -> str` | Traduz os segmentos [código, parâmetros] e junta um por linha. |
 | `_segments` | `def _segments(part_value: Any, field: str, rest: str, raw: str) -> list[Any]` | Devolve os segmentos do campo: os do "i18n" da parte, ou calculados agora. |
@@ -3272,11 +3333,12 @@ Arquivo: `src/storio_archiver/web/throttle.py`
 | `GET` | `/entrar` | `storio_archiver.web.routes.auth.login_form` | Mostra a entrada; aceita o token local (com a marca da segunda abertura) e o idioma por link. |
 | `POST` | `/entrar` | `storio_archiver.web.routes.auth.login_submit` | Confere a senha, uma tentativa por vez e dentro do limite, e abre a sessão de rede. |
 | `GET` | `/gravacao` | `storio_archiver.web.routes.pages.recording` | Mostra a página Gravação com o estado do momento (o JavaScript mantém ao vivo). |
-| `POST` | `/gravacao/agendador` | `storio_archiver.web.routes.archive.scheduler` | Alterna o agendador ou salva o horário (salvar grava também a caixa, para valer sem JavaScript). |
+| `POST` | `/gravacao/agendador` | `storio_archiver.web.routes.archive_schedule.scheduler` | Salva caixa e horário juntos; ligar oferece programar e desligar com programação pede confirmação. |
+| `GET` | `/gravacao/agendador/confirmar` | `storio_archiver.web.routes.archive_schedule.confirm_schedule` | Mostra a confirmação do agendador sem JavaScript: programar a gravação ou desligar com programação. |
 | `GET` | `/gravacao/confirmar` | `storio_archiver.web.routes.pages.confirm_recording` | Mostra a confirmação da gravação real ou da simulação na planilha (o caminho sem JavaScript). |
 | `POST` | `/gravacao/dispensar` | `storio_archiver.web.routes.archive.dismiss` | Dispensa o resultado final guardado (para todos: o estado é do servidor). |
 | `POST` | `/gravacao/iniciar` | `storio_archiver.web.routes.archive.start` | Inicia a gravação: a real e a simulação na planilha pedem confirmação; o horário é salvo antes. |
-| `POST` | `/gravacao/parar` | `storio_archiver.web.routes.archive.stop` | Pede a parada do fluxo; a mensagem é o texto de parada do próprio retrato. |
+| `POST` | `/gravacao/parar` | `storio_archiver.web.routes.archive.stop` | Pede a parada do fluxo; na espera do agendador é "cancelar a programação", com a mensagem dela. |
 | `POST` | `/gravacao/processar-logado` | `storio_archiver.web.routes.archive.processar_logado` | Liga ou desliga o Processar Logado (vale na hora, inclusive para o fluxo em andamento). |
 | `GET` | `/health` | `storio_archiver.web.routes.api.health` | Diz que o servidor está de pé: só versão e identificador da execução, sem dados. |
 | `POST` | `/idioma` | `storio_archiver.web.routes.auth.change_language` | Grava o idioma escolhido e volta para a página de onde veio. |
@@ -3299,6 +3361,23 @@ Arquivo: `src/storio_archiver/web/throttle.py`
 | `GET` | `/varredura/tabela.tsv` | `storio_archiver.web.routes.scan.table_tsv` | Entrega o texto tabulado da varredura (o que o botão Copiar como tabela copia). |
 
 ## Funções JavaScript
+
+### `src/storio_archiver/web/static/js/agendador.js`
+
+| Função ou método | Resumo |
+|---|---|
+| `perguntaDoSalvar` | Qual pergunta o Salvar faz: "programar" (ligado sem nada rodando), "desligar" (com programação esperando) ou "". |
+| `lerAtalho` | Lê "21:00-06:00" em [início, fim]; texto torto devolve null. |
+| `minutoSeguinte` | Posição do "agora" na linha (0 a 1439), com volta depois da meia-noite. |
+| `moverAgora` | Move a linha do "agora" (atributos x1 e x2; o CSP não deixa usar style). |
+| `desenharJanela` | Redesenha os trechos da janela a partir de schedule.segments ([[início, largura], ...]). |
+| `aplicarAgenda` | Aplica a parte "schedule" de um retrato na linha do tempo. |
+| `perguntar` | Abre o diálogo da pergunta; a escolha vai no campo "acao" e o formulário segue já confirmado. |
+| `aoEnviarAgendador` | Envio do formulário do agendador: só o Salvar pergunta (os botões de início usam o mesmo formulário). |
+| `ligarAtalhos` | Atalhos "Noite" e "Madrugada": preenchem De e Até (não salvam: o Salvar é que grava). |
+| `esquecerEscolha` | Volta o formulário ao estado inicial quando a página sai do histórico. |
+| `aCadaMinuto` | A cada minuto: lê o estado do servidor (frase e "agora"); sem resposta, só anda o "agora" um minuto. |
+| `iniciarAgendador` | Liga o agendador da página Gravação (cliente: o do ao vivo, para aplicar o retrato do minuto). |
 
 ### `src/storio_archiver/web/static/js/anuncio.js`
 
@@ -3398,11 +3477,12 @@ Arquivo: `src/storio_archiver/web/throttle.py`
 | `completarHorario` | Completa ao sair do campo: H vira 0H:00, HH vira HH:00 e HH:M vira HH:M0. |
 | `somarHorario` | Soma `passo` à hora (0 a 23) ou ao minuto (0 a 59), com volta. |
 | `marcarHorario` | Marca o campo como válido ou não e mostra a dica de erro ligada por aria-describedby. |
-| `enviarHorario` | Envia pelo primeiro botão visível ("Salvar horário") só se mudou e é válido; inválido mostra a dica. |
+| `conferirHorario` | Confere o campo: vazio ou HH:MM válido passa; o resto marca aria-invalid e mostra a dica. |
+| `enviarHorario` | Enter: envia pelo primeiro botão visível do próprio formulário ("Salvar"), se o horário é válido. |
 | `moverHorario` | Setas: soma ou subtrai 1 na parte do cursor (com Shift, 10 minutos); nunca envia sozinho. |
 | `teclaDoHorario` | Teclas do campo: Enter envia, setas mexem no horário. |
-| `digitarHorario` | Digitando ou colando: aplica a máscara e envia ao completar 5 caracteres válidos. |
-| `mascararHorario` | Liga a máscara a um campo de horário: envia ao completar, ao sair ou com Enter, se mudou. |
+| `digitarHorario` | Digitando ou colando: aplica a máscara e marca o erro quando os 5 caracteres não formam um horário. |
+| `mascararHorario` | Liga a máscara a um campo de horário: completa e confere ao sair; só o Enter envia (pelo "Salvar"). |
 | `iniciarFormularios` | Liga tudo o que os formulários da página precisam. |
 
 ### `src/storio_archiver/web/static/js/gravacao.js`
@@ -3497,6 +3577,7 @@ Publicados no barramento (`bus.publish`), com o tópico que o navegador assina:
 | `FLOW` | `state` | `storio_archiver.services.archive_service` |
 | `LOG_LINE` | `log` | `storio_archiver.logs.handlers` |
 | `SCAN` | `state` | `storio_archiver.services.scan_service` |
+| `SCHEDULE` | `state` | `storio_archiver.services.schedule_service` |
 | `SETTINGS` | `state` | `storio_archiver.services.settings_service` |
 | `TICK` | `tick` | `storio_archiver.app.heartbeat` |
 | `TICK` | `tick` | `storio_archiver.app.selftest` |
@@ -3820,6 +3901,10 @@ Eventos do fluxo de gravação (vão dentro do `FLOW`, no campo `event`):
 | `SVC-FLOW-READONLY-ACCEPTED` | `WARNING` | Gravação real aceita com a planilha em somente leitura. |
 | `SVC-FLOW-START` | `INFO` | Fluxo de gravação iniciado. |
 | `SVC-FLOW-STOP` | `WARNING` | Parada do fluxo pedida. |
+| `SVC-SCHED-ARM` | `INFO` | Gravação programada pela tela (agendador). |
+| `SVC-SCHED-CANCEL` | `WARNING` | Gravação programada cancelada pela tela. |
+| `SVC-SCHED-RUN-NOW` | `WARNING` | Agendador desligado com gravação programada: segue agora. |
+| `SVC-SCHED-SAVE-ONLY` | `INFO` | Agendador salvo sem programar a gravação. |
 | `SVC-SNAPSHOT-FAIL` | `ERROR` | Uma parte do retrato do app falhou. |
 | `SVC-CONFIG-INVALID` | `WARNING` | Valor recusado nas configurações (linha do legado). |
 | `SVC-CONFIG-LOG-REVERT` | `INFO` | O nível do log voltou ao padrão. |

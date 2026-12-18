@@ -13,6 +13,9 @@
     <div class="painel-corpo">
       {% if real %}
       <p>{{ t("ATENÇÃO: Você está prestes a iniciar a gravação REAL no servidor LTO Archiware P5.") }}</p>
+      {% if ativo %}
+      <p>{{ t("O app vai gravar sozinho os itens da fila entre {inicio} e {fim}, sem precisar de mais nenhum clique.", inicio=inicio, fim=fim) }}</p>
+      {% endif %}
       <p>{{ t("Deseja prosseguir com a gravação LIVE?") }}</p>
       {% else %}
       <p>{{ t("A simulação grava Processando, o job 99999 e Concluido de verdade na planilha. Use só em uma aba de teste.") }}</p>

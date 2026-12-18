@@ -1,0 +1,23 @@
+{# Linha do tempo de 24 h do agendador: SVG feito no servidor, só com atributos (o CSP não deixa style).
+   A janela é um retângulo (dois quando cruza a meia-noite) e "agora" é uma linha que o JS move a cada minuto. #}
+{% macro linha_do_tempo(agenda) -%}
+{%- set agora = agenda.now_minute or 0 -%}
+<div class="linha-tempo">
+  <svg class="linha-tempo-grafico" viewBox="0 0 1440 24" preserveAspectRatio="none" aria-hidden="true" focusable="false" data-linha-tempo>
+    <rect class="linha-tempo-fundo" x="0" y="0" width="1440" height="24"></rect>
+    {%- for trecho in agenda.segments or [] %}
+    <rect class="linha-tempo-janela" x="{{ trecho[0] }}" y="0" width="{{ trecho[1] }}" height="24" data-trecho></rect>
+    {%- endfor %}
+    {%- for hora in (360, 720, 1080) %}
+    <line class="linha-tempo-marca" x1="{{ hora }}" x2="{{ hora }}" y1="0" y2="24" vector-effect="non-scaling-stroke"></line>
+    {%- endfor %}
+    <line class="linha-tempo-agora" x1="{{ agora }}" x2="{{ agora }}" y1="0" y2="24" vector-effect="non-scaling-stroke" data-agora="{{ agora }}"></line>
+  </svg>
+  <div class="linha-tempo-horas" aria-hidden="true"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>
+  <p class="linha-tempo-legenda dica">
+    <span class="linha-tempo-chave" aria-hidden="true"></span>{{ t("Janela de gravação") }}:
+    <span class="mono" data-texto="settings.scheduler_start">{{ agenda.start }}</span>–<span class="mono" data-texto="settings.scheduler_end">{{ agenda.end }}</span>
+    (<span data-texto="schedule.window_text" data-traduz>{{ estado("schedule.window_text") }}</span>)
+  </p>
+</div>
+{%- endmacro %}

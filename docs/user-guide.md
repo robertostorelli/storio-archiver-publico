@@ -413,15 +413,22 @@ The buttons are in the «Actions» block (see the picture in [section 4](#4-the-
 
 | Button | What it does | Who sees it |
 |---|---|---|
-| «Start real recording» | Writes to real tape and updates the spreadsheet. Asks for confirmation. | People with control |
-| «Stop» | Asks the running recording to stop. | People with control |
+| «Start real recording» | Writes to real tape and updates the spreadsheet. Asks for confirmation. With the scheduler on, the name changes (see below). | People with control |
+| «Stop» | Asks the running recording to stop. While waiting for the scheduler, it shows as «Cancel schedule». | People with control |
 | «Simulate recording» | Does everything without writing to tape and without changing the spreadsheet. | In debug mode |
 | «Simulate writing to the sheet» | Simulates the tape, but writes to the spreadsheet **for real**. Asks for confirmation. | In debug mode, only on this computer |
-| «Ignore the scheduler in this simulation» | Makes the next simulation run outside the scheduler window. | In debug mode, only on this computer |
 | «Process Logado» | Adds the `Logado` rows to the queue. It takes effect right away, even for the running recording. | People with control |
 | «Quit» | Closes the app ([section 12](#12-quitting-and-single-instance)). | Only in the window on this computer |
 
 When you click any start button, the app first saves the times in the «From» and «To» fields.
+
+The main button changes its name with the scheduler:
+
+| The button says | When |
+|---|---|
+| «Start real recording» | Scheduler off: recording starts now and goes through the queue once. |
+| «Schedule recording (starts at 21:00)» | Scheduler on and outside the window: the app waits for the window and records by itself. |
+| «Start real recording (inside the window)» | Scheduler on and already inside the window: recording starts now and goes on until the window ends. |
 
 ### Start the real recording
 
@@ -494,8 +501,9 @@ Click «Stop». The app **never** cuts a job in the middle:
 
 - If an item is recording, you see «It will stop after this item.». The app follows the job to the end,
   writes the result to the spreadsheet and then stops.
-- If the app is between items or waiting for the scheduler, you see «Stopping at the next safe
-  point...». It stops in a few seconds.
+- If the app is between items, you see «Stopping at the next safe point...». It stops in a few seconds.
+- If the app is waiting for the scheduler window, the button is called «Cancel schedule» and the message
+  says «Schedule cancelled. The app will not record until you schedule again.».
 
 At the end you see «Recording stopped». Nothing starts again by itself until the next time the app opens.
 «Stop» does not cancel a job that is already in P5.
@@ -507,35 +515,86 @@ Check «Process Logado» to add the rows with status `Logado` to the queue. The 
 
 ### Scheduler
 
-The scheduler limits recording to a **time window**.
+The scheduler limits recording to a **time window**, for example from 21:00 to 06:00. Turning the
+scheduler on is only the rule; **what records is the scheduled recording**. The «Scheduler» block always
+tells you where things stand, in a sentence at the top:
 
-1. Check «Scheduler on». The checkbox takes effect right away: the app writes to `config.ini` as soon as
-   you check or uncheck it. (Without JavaScript, it only takes effect when you click «Save times».)
-2. Type the start in «From» and the end in «To», as `HH:MM`.
-3. Click «Save times».
+| The sentence says | What it means |
+|---|---|
+| «Off: recording only starts when you click Start real recording.» | Nothing happens by itself. |
+| «On, but nothing scheduled: click Schedule recording.» | The box is on, but **nothing will be recorded**. Click «Schedule recording». |
+| «Scheduled: starts today at 21:00 (in 5 h 12 min).» | All good: the app will record by itself on time. Leave the app open. |
+| «Recording in the window, until 06:00 (3 h left).» | Inside the window, recording the queue. |
+| «In the window, until 06:00: queue empty, the app checks the sheet again every 5 minutes.» | The queue is done; the app watches the sheet until the window ends. |
+| «Stopping: …» | Someone asked it to stop. |
+
+Below the sentence is the 24-hour **timeline**: the painted part is the window (in two pieces when it
+crosses midnight) and the yellow line is the current time. Next to it, the length, such as «9 h, crosses
+midnight».
+
+![The Scheduler block with a scheduled recording](img/en/gravacao-agendador.png)
+
+**Schedule the recording.**
+
+1. Check «Scheduler on».
+2. Type the start in «From» and the end in «To», as `HH:MM`, or click «Night 21:00–06:00» or «Early hours
+   00:00–06:00» to fill both.
+3. Click «Save». The box and the times are written to `config.ini` together; nothing is written before
+   that.
+4. If no recording is running, the app asks «Schedule the live recording?» and shows the window. It is a
+   real recording in P5, so the confirmation is the same as «Start real recording» (with the extra warning
+   if the spreadsheet is read-only).
+   - «Schedule recording»: the app waits for the window and records the queue items by itself. The
+     sentence becomes «Scheduled: starts …».
+   - «Only save, do not schedule»: the scheduler stays on, but nothing is recorded. The sentence warns
+     «On, but nothing scheduled».
+
+![The question «Schedule the live recording?»](img/en/gravacao-agendador-programar.png)
+
+With a recording already scheduled, changing the times only saves: the app uses the new times at the next
+check (every 5 seconds).
+
+**Turn the scheduler off.** Uncheck «Scheduler on» and click «Save». If a scheduled recording is waiting
+for the window, the app asks «Turn off the scheduler?»:
+
+- «Cancel the schedule»: nothing is recorded until you schedule again.
+- «Turn off and record now»: the real recording starts **right away**, without waiting for the window
+  (what Bufalos did without asking). Asks for the extra warning if the spreadsheet is read-only.
+- «Back»: changes nothing.
+
+If an item is already recording, turning it off only saves: the queue goes on without waiting for the
+window.
+
+Without JavaScript, the questions show up as a confirmation page with the same buttons.
 
 Tips for the time fields: `9` becomes `09:00` when you leave the field; `21h30` becomes `21:30`; the up
-and down arrows change the hour or the minute. A wrong time, like `25:00`, turns red with the hint «Use
-HH:MM, from 00:00 to 23:59.» and is not saved.
+and down arrows change the hour or the minute; Enter saves. A wrong time, like `25:00`, turns red with the
+hint «Use HH:MM, from 00:00 to 23:59.» and is not saved.
 
-How the scheduler works:
+How the window works:
 
-- **The window can cross midnight.** From `21:00` to `06:00` means from 9 pm today to 6 am tomorrow.
-- Outside the window, the app waits and shows «Outside the recording window (...)». The phase label says
-  «Waiting for the scheduler».
+- **The window can cross midnight.** From `21:00` to `06:00` means from 9 pm today to 6 am tomorrow. With
+  «From» equal to «To», the window lasts all day.
 - The time is checked **before each item**. An item that starts at 05:55 goes to the end, even after
-  06:00.
+  06:00; then the app waits for the next window.
 - When the queue ends, the app does not stop: it watches the spreadsheet inside the window and writes
   whatever shows up.
 - With the scheduler off, the app goes through the queue once and ends.
 - A wrong time typed by hand in `config.ini` makes the scheduler allow recording at any hour (PEND-37).
   Save the times on screen, which checks the format.
 
-**Automatic start.** If the scheduler is on and there is a `config.ini`, the app starts the **real
-recording by itself** when it opens, once per launch, with no confirmation, as Bufalos did. The console
+**Automatic start.** If the scheduler is on and there is a `config.ini`, the app also schedules the
+recording **by itself** when it opens, once per launch, with no confirmation, as Bufalos did. The console
 shows `[AGENDADOR 24/7] O agendador está ATIVO...` ("the scheduler is ON") and the page shows «This
-recording was started by the scheduler on its own, in real mode.». If you click «Stop», it only comes back
-the next time the app opens. This applies to the window and to `--server`, never to `--cli` or `--scan`.
+recording was started by the scheduler on its own, in real mode.». If you cancel it, it only comes back
+when you schedule again or the next time the app opens. This applies to the window and to `--server`,
+never to `--cli` or `--scan`.
+
+**Testing (debug mode).** On this computer, in debug mode, the block shows the box «Ignore the scheduler
+in this simulation»: the next simulation runs outside the window.
+
+Over the network, people who can only watch see the sentence and the timeline, with no box, fields or
+buttons.
 
 ### Log console
 
@@ -1009,7 +1068,8 @@ pasta de dados.» ("Storio-Archiver is already open on this data folder") and ex
 | Red «Read-only spreadsheet» bar. | The Google key is missing or wrong, or the spreadsheet was not shared with the service account. | Click «Stop». Check the `json` key and the file in the data folder. Share the spreadsheet as Editor with the service account email. Close the app and open it again. |
 | «Nothing pending» while the spreadsheet has rows. | Wrong tab in `Page`, or a status other than `Processar`/`AutoLogagem`. | Check `Page` in «Settings loaded» and the status text. For `Logado`, check «Process Logado». |
 | «Settings file not found». | There is no `config.ini` in the data folder. | Import from Bufalos or copy the file ([section 3](#no-settings-file)). Check the folder in «This device». |
-| Recording started by itself when the app opened. | Scheduler on (the default is on). | This is the automatic start. Click «Stop» if you did not want it. To stop it from happening, uncheck «Scheduler on». |
+| Recording started by itself when the app opened. | Scheduler on (the default is on). | This is the automatic start. Click «Cancel schedule» if you did not want it. To stop it from happening, uncheck «Scheduler on», click «Save» and choose «Cancel the schedule». |
+| I turned the scheduler on and nothing was recorded. | The box is on but nothing is scheduled. | Look at the sentence in the Scheduler block. If it says «On, but nothing scheduled», click «Schedule recording». |
 | It stays in «Waiting for the scheduler». | The time is outside the From/To window. | Wait for the window, change the times or turn off the scheduler. |
 | On Mac, the folder is not found at «Local read». | `path_map_<letter>` is missing for the spreadsheet drive, or the volume is not mounted. | Mount the volume in Finder and set, for example, `path_map_y = /Volumes/EXEMPLO`. |
 | The screen opens on another port, not 8765. | Another program was using the port. | Nothing to do on this computer: the window gets in by itself. For the network, use the address in «Address for the other computer», or free the port and open the app again. For a fixed port, change `web_port`. |
