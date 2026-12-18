@@ -77,6 +77,12 @@
   --espera-linha: var(--warn-line);
 }
 
+.espera-fita {
+  --espera-cor: var(--warn);
+  --espera-fundo: var(--warn-soft);
+  --espera-linha: var(--warn-line);
+}
+
 .item-atual[data-espera="idle"] .espera {
   --espera-cor: var(--accent);
   --espera-fundo: var(--accent-soft);

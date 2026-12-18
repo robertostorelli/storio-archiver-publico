@@ -101,5 +101,8 @@
   "Parando: o app não vai gravar até você programar de novo.": "Stopping: the app will not record until you schedule again.",
   "{tempo}, passa da meia-noite": "{tempo}, crosses midnight",
   "{tempo}, no mesmo dia": "{tempo}, same day",
-  "O dia todo (início igual ao fim)": "All day (start equals end)"
+  "O dia todo (início igual ao fim)": "All day (start equals end)",
+  "P5 aguardando fita gravável do pool {pool} há {minutes} min (drive: {drive}; fita no drive: {volume}). Coloque uma fita desse pool no drive ou resolva o pedido no P5.": "P5 waiting for a writable tape from pool {pool} for {minutes} min (drive: {drive}; tape in drive: {volume}). Load a tape from this pool into the drive or resolve the request in P5.",
+  "Parado: sem fita": "Stalled: no tape",
+  "Aguardando fita do pool {pool}": "Waiting for a tape from pool {pool}"
 }

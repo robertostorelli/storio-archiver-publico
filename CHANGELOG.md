@@ -15,7 +15,34 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
-Nada ainda depois da 3.0.0-rc.6.
+Nada ainda depois da 3.0.0-rc.7.
+
+## [3.0.0-rc.7] - 2026-12-18
+
+Na gravação de 18/12 o job 12144 ficou quase uma hora em 0 % com "Falta: ~0s" na tela. O app estava
+certo em esperar, mas não dizia por quê: o P5 estava parado pedindo fita gravável do pool
+`archive-manual`, e a fita no drive `sg1` não servia.
+
+### Adicionado
+
+- **Aviso "P5 aguardando fita"**: quando o relatório do job traz "Volumes required in pool …" e nada
+  foi gravado desde a consulta anterior, o bloco Item atual mostra um cartão amarelo. A frase do item
+  diz o pool pedido, o drive, a fita que está no drive e há quantos minutos o P5 espera. Velocidade e
+  tempo restante viram "Parado: sem fita" e "Aguardando fita do pool …". Em inglês também.
+- Códigos de log `P5-MON-TAPE-WAIT` (WARNING, ao começar a espera e a cada 10 minutos) e
+  `P5-MON-TAPE-OK` (INFO, quando o P5 aceita a fita e volta a gravar).
+
+### Corrigido
+
+- A memória no sinal de vida (`APP-ALIVE`) aparecia como `memoria_mb=?` no Windows: a chamada à API do
+  sistema passava o identificador do processo com 32 bits. Agora usa `K32GetProcessMemoryInfo` com os
+  tipos de 64 bits declarados.
+
+### Sem mudança
+
+- O app continua sem cancelar o job enquanto o P5 espera fita, como o legado. A conversa com o P5, as
+  linhas herdadas do `ingest.log` e as chaves do progresso são as mesmas; a chave `tape_wait` só
+  aparece no progresso enquanto o P5 pede fita.
 
 ## [3.0.0-rc.6] - 2026-12-18
 

@@ -138,7 +138,7 @@ def on_job_progress(
     elapsed = data.get("elapsed", 0)
     eta = data.get("eta", 0)
     speed = data.get("speed", 0.0)
-    return replace(
+    new = replace(
         state,
         item_pct=float(pct),
         elapsed_seconds=float(elapsed),
@@ -148,6 +148,22 @@ def on_job_progress(
         eta_text=format_eta(eta),
         status_text=texts.STATUS_PROGRESS.format(pct=pct, elapsed=elapsed),
         step=texts.STEP_RECORDING,
+        tape_wait=None,
+    )
+    tape = data.get("tape_wait")
+    return with_tape_wait(new, tape) if isinstance(tape, dict) else new
+
+
+def with_tape_wait(state: FlowState, tape: dict[str, Any]) -> FlowState:
+    """Troca velocidade, tempo restante e frase do item pelo aviso de que o P5 pede fita."""
+    fields = {key: str(tape.get(key, "?")) for key in ("pool", "drive", "volume", "minutes")}
+    return replace(
+        state,
+        tape_wait=fields,
+        speed_mb=0.0,
+        speed_text=texts.SPEED_TAPE_WAIT,
+        eta_text=texts.ETA_TAPE_WAIT.format(pool=fields["pool"]),
+        status_text=texts.STATUS_TAPE_WAIT.format(**fields),
     )
 
 
@@ -163,6 +179,7 @@ def on_item_complete(
     return replace(
         state,
         item_pct=100.0,
+        tape_wait=None,
         speed_text=texts.SPEED_IDLE,
         speed_mb=0.0,
         eta_text=texts.ETA_DONE,

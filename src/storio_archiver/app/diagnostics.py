@@ -188,12 +188,16 @@ def memory_mb() -> str:
 
 
 def windows_memory_mb() -> str:
-    """Memória em uso no Windows (WorkingSetSize, pela API do sistema)."""
+    """Memória em uso no Windows (WorkingSetSize), com os tipos de 64 bits declarados para a API."""
+    from ctypes import wintypes
+
     counters = MemoryCounters()
     counters.cb = ctypes.sizeof(MemoryCounters)
-    windll = ctypes.windll  # type: ignore[attr-defined]
-    if not windll.psapi.GetProcessMemoryInfo(
-        windll.kernel32.GetCurrentProcess(), ctypes.byref(counters), counters.cb
-    ):
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    reader = kernel32.K32GetProcessMemoryInfo
+    reader.argtypes = [wintypes.HANDLE, ctypes.POINTER(MemoryCounters), wintypes.DWORD]
+    reader.restype = wintypes.BOOL
+    if not reader(kernel32.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
         return "?"
     return f"{counters.WorkingSetSize / (1024 * 1024):.0f}"

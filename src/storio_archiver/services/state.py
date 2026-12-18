@@ -97,6 +97,7 @@ class FlowState:
     error_count: int = 0
     alert_count: int = 0  # itens "Concluido com Alerta" (só para a cor do resultado)
     last_item_status: str = ""
+    tape_wait: dict[str, Any] | None = None  # {"pool", "drive", "volume", "minutes"}: o P5 pede fita
     waiting: dict[str, Any] | None = None  # {"variant", "start", "end", "now", "text"}
     result: dict[str, Any] | None = None  # fica até ser dispensado
 

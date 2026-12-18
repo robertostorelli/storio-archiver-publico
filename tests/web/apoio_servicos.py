@@ -51,6 +51,7 @@ FLOW_DEFAULTS: dict[str, Any] = {
     "error_count": 0,
     "alert_count": 0,
     "last_item_status": "",
+    "tape_wait": None,
     "waiting": None,
     "result": None,
 }

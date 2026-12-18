@@ -142,6 +142,17 @@ a gravação real: confira no P5 depois de cada passo que grava.
 | HOM-604 | Programe de novo para mais tarde, desmarque «Agendador ativo» e clique em «Salvar». | Aparece «Desligar o agendador?» com «Cancelar a programação», «Desligar e gravar agora» e «Voltar». «Voltar» não muda nada. «Cancelar a programação» desliga o agendador sem gravar (`SVC-SCHED-CANCEL`). Repita e escolha «Desligar e gravar agora»: a gravação real começa na hora (`SVC-SCHED-RUN-NOW`). Com a planilha em somente leitura, essa escolha pede o aviso extra. Sem JavaScript (HOM-313), a mesma pergunta aparece como uma página. |
 | HOM-605 | Pela rede, entre com «Somente acompanhar». | O bloco Agendador mostra a frase e a linha do tempo, sem caixa, campos nem botões. |
 
+## 3.0.0-rc.7 — aviso de fita (cerca de 10 minutos, quando o P5 pedir fita)
+
+Faça quando houver um job esperando fita, ou provoque: deixe no drive uma fita que o pool não aceita
+para gravar e envie uma pasta pequena da aba de teste.
+
+| Nº | O que fazer | Deve acontecer |
+|---|---|---|
+| HOM-701 | Com o job esperando fita no P5 («Volumes required» no relatório do job), olhe a Gravação. | O bloco Item atual mostra o cartão amarelo «P5 aguardando fita». A frase diz o pool, o drive, a fita que está no drive e há quantos minutos. Velocidade «Parado: sem fita» e tempo restante «Aguardando fita do pool …». O `ingest.log` tem `P5-MON-TAPE-WAIT` (WARNING) no começo e a cada 10 minutos. |
+| HOM-702 | Coloque a fita certa no drive (ou resolva no P5). | O job volta a gravar, o cartão some, a velocidade e o tempo restante voltam, e o log registra `P5-MON-TAPE-OK` com os minutos de espera. |
+| HOM-703 | Deixe o app aberto mais de 10 minutos e procure `APP-ALIVE` no `ingest.log`. | `memoria_mb=` traz um número, não `?`. |
+
 ## M4 — fechamento (cerca de 30 minutos, mais uma noite em paralelo)
 
 O M4 fecha a versão **3.0.0-rc.1**: o ícone, a Ajuda com o manual, as Novidades e a troca do Bufalos em

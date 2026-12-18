@@ -84,6 +84,7 @@ primeira linha do docstring; o contrato entre os módulos está em [`arquitetura
 | `storio_archiver.p5.ops.monitor` | Monitor do job no P5: consulta a cada 5 s até um estado final e lê a conclusão (lto_writer.py:554). |
 | `storio_archiver.p5.ops.submit` | Submissão do arquivamento de uma pasta e leitura do Job ID (lto_writer.py:503). |
 | `storio_archiver.p5.ops.tape_space` | Checagem de fita e espaço no pool do plano; aprova quando não consegue consultar (lto_writer.py:418). |
+| `storio_archiver.p5.ops.tape_wait` | Reconhece no relatório do job quando o P5 está parado pedindo fita gravável ("Volumes required"). |
 | `storio_archiver.p5.ops.telemetry` | Contas do monitor: velocidade, bytes gravados, percentual e tempo restante (funções puras). |
 | `storio_archiver.p5.pathmap` | Conversão do caminho de Windows para o caminho do volume no servidor do P5 (função pura). |
 | `storio_archiver.p5.states` | Estados da conexão SSH e da gravação, com os mesmos nomes e textos do legado. |
@@ -385,7 +386,7 @@ Arquivo: `src/storio_archiver/app/diagnostics.py`
 | `log_thread_uncaught` | `def log_thread_uncaught(args: threading.ExceptHookArgs) -> None` | Exceção que escapou de uma thread: vai para o log com o nome da thread e a pilha. |
 | `log_alive` | `def log_alive(uptime: float) -> None` | Registra o sinal de vida: tempo aberto, threads vivas e memória do processo. |
 | `memory_mb` | `def memory_mb() -> str` | Memória em uso pelo processo, em MB ("?" se o sistema não disser). |
-| `windows_memory_mb` | `def windows_memory_mb() -> str` | Memória em uso no Windows (WorkingSetSize, pela API do sistema). |
+| `windows_memory_mb` | `def windows_memory_mb() -> str` | Memória em uso no Windows (WorkingSetSize), com os tipos de 64 bits declarados para a API. |
 
 ### `storio_archiver.app.factories`
 
@@ -1409,7 +1410,7 @@ Arquivo: `src/storio_archiver/p5/ops/monitor.py`
 | `_payload` | `def _payload(job_id: str, status: str, pct: int, elapsed: int, eta: int, speed: float) -> dict[str, Any]` | Monta o dicionário de progresso com as mesmas chaves, na mesma ordem do legado. |
 | `_poll_once` | `def _poll_once(ctx: OpContext, run: MonitorRun) -> str` | Faz um ciclo: consulta, contas, aviso à tela e ao rastreador e decisão pelo status. |
 | `_log_cycle` | `def _log_cycle(ctx: OpContext, run: MonitorRun, reading: MonitorReading, sample: Sample) -> None` | Registra de onde saíram status, velocidade, percentual e tempo restante deste ciclo. |
-| `_notify` | `def _notify(ctx: OpContext, run: MonitorRun, status: str, sample: Sample) -> None` | Entrega o progresso à tela (se houver quem ouça) e depois ao rastreador, como o legado. |
+| `_notify` | `def _notify(ctx: OpContext, run: MonitorRun, status: str, sample: Sample, tape: dict[str, Any] \| None) -> None` | Entrega o progresso à tela (se houver quem ouça) e depois ao rastreador, como o legado. |
 | `_decide` | `def _decide(ctx: OpContext, run: MonitorRun, reading: MonitorReading, sample: Sample) -> str` | Decide pelo status: fim, cancelado, gravando, na fila, desconhecido ou nenhum dos casos. |
 | `_count_unknown` | `def _count_unknown(ctx: OpContext, run: MonitorRun, elapsed: int) -> str` | Conta mais um ciclo "unknown"; acima de 36 seguidos, marca erro e desiste. |
 
@@ -1436,6 +1437,22 @@ Arquivo: `src/storio_archiver/p5/ops/tape_space.py`
 | `check_tape_space` | `def check_tape_space(ctx: OpContext, plan_id: str, required_bytes: int) -> tuple[bool, str]` | Consulta o pool do plano e devolve (pode gravar?, mensagem), com os mesmos textos do legado. |
 | `_log_parse` | `def _log_parse(ctx: OpContext, pool: PoolInfo) -> None` | Registra o que foi lido da lista do pool e de qual linha. |
 | `_decide` | `def _decide(ctx: OpContext, plan_id: str, required_bytes: int, req_gb: float, pool: PoolInfo) -> tuple[bool, str]` | Aplica as regras do legado: sem pool aprova, pool desabilitado recusa, espaço insuficiente recusa. |
+
+### `storio_archiver.p5.ops.tape_wait`
+
+Reconhece no relatório do job quando o P5 está parado pedindo fita gravável ("Volumes required").
+
+Arquivo: `src/storio_archiver/p5/ops/tape_wait.py`
+
+| Nome | Assinatura | Resumo |
+|---|---|---|
+| `TapeRequest` | `class TapeRequest` | O que o relatório diz do pedido de fita: pool pedido, drive e fita que está no drive. |
+| `TapeWaitState` | `class TapeWaitState` | O que o monitor lembra do pedido de fita entre um ciclo e outro. |
+| `find_request` | `def find_request(text: str) -> TapeRequest \| None` | Devolve o último pedido de fita do relatório, ou None se o P5 não está pedindo fita. |
+| `is_stalled` | `def is_stalled(state: TapeWaitState, request: TapeRequest \| None, current_kb: int, previous_kb: int \| None) -> bool` | Pedido de fita só conta se for novo e se nada foi gravado desde o ciclo anterior. |
+| `track` | `def track(ctx: OpContext, state: TapeWaitState, job_id: str, request: TapeRequest \| None, now: float) -> None` | Atualiza o estado e registra início, lembrete a cada 10 min e fim da espera por fita. |
+| `_warn` | `def _warn(ctx: OpContext, job_id: str, request: TapeRequest, minutes: int) -> None` | Avisa que o job está parado esperando fita e o que fazer. |
+| `payload` | `def payload(state: TapeWaitState, now: float) -> dict[str, Any] \| None` | Resumo do pedido para a tela, ou None quando o P5 não está esperando fita. |
 
 ### `storio_archiver.p5.ops.telemetry`
 
@@ -2006,6 +2023,7 @@ Arquivo: `src/storio_archiver/services/flow_reducers.py`
 | `inferred_text` | `def inferred_text(jobs: tuple[dict[str, Any], ...]) -> str` | Monta uma linha por Job ID deduzido: "Item 2: PASTA (job 123)". |
 | `on_job_submitted` | `def on_job_submitted(state: FlowState, data: dict[str, Any], processar_logado: bool, now: datetime) -> FlowState` | JOB_SUBMITTED: Job ID na frase de estado (gui.py:1004-1006) e o aviso de Job ID deduzido (PEND-02). |
 | `on_job_progress` | `def on_job_progress(state: FlowState, data: dict[str, Any], processar_logado: bool, now: datetime) -> FlowState` | JOB_PROGRESS: barra do item, velocidade e tempo restante (gui.py:1008-1017). |
+| `with_tape_wait` | `def with_tape_wait(state: FlowState, tape: dict[str, Any]) -> FlowState` | Troca velocidade, tempo restante e frase do item pelo aviso de que o P5 pede fita. |
 | `on_item_complete` | `def on_item_complete(state: FlowState, data: dict[str, Any], processar_logado: bool, now: datetime) -> FlowState` | ITEM_COMPLETE: conta sucesso ou erro como a tela do legado e fecha o item (gui.py:1019-1034). |
 | `wait_variant` | `def wait_variant(data: dict[str, Any]) -> str` | Escolhe a variante da espera na ordem dos `if` do legado (gui.py:1047-1054). |
 | `on_waiting` | `def on_waiting(state: FlowState, data: dict[str, Any], processar_logado: bool, now: datetime) -> FlowState` | WAITING_SCHEDULE: a espera do agendador, com o texto da variante (gui.py:1036-1056). |
@@ -3646,6 +3664,8 @@ Eventos do fluxo de gravação (vão dentro do `FLOW`, no campo `event`):
 | `P5-MON-SIM-START` | `INFO` | Gravação simulada iniciada. |
 | `P5-MON-START` | `INFO` | Monitoramento do job iniciado. |
 | `P5-MON-STOPPED` | `WARNING` | Job parado ou cancelado no P5. |
+| `P5-MON-TAPE-OK` | `INFO` | P5 aceitou a fita e voltou a gravar. |
+| `P5-MON-TAPE-WAIT` | `WARNING` | P5 parado pedindo fita gravável. |
 | `P5-MON-TELEMETRY-FAIL` | `WARNING` | Falha ao ler a telemetria. |
 | `P5-MON-UNKNOWN` | `INFO` | Job em inicialização no P5. |
 | `P5-MON-UNKNOWN-LIMIT` | `ERROR` | Job preso em estado desconhecido. |

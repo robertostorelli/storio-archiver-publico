@@ -497,6 +497,8 @@ registra o nível do log que voltou ao padrão no prazo escolhido. O `WEB-ACTION
 | `P5-MON-SIM-START` | INFO | Gravação simulada iniciada. |
 | `P5-MON-START` | INFO | Monitoramento do job iniciado. |
 | `P5-MON-STOPPED` | WARNING | Job parado ou cancelado no P5. |
+| `P5-MON-TAPE-OK` | INFO | P5 aceitou a fita e voltou a gravar. |
+| `P5-MON-TAPE-WAIT` | WARNING | P5 parado pedindo fita gravável. |
 | `P5-MON-TELEMETRY-FAIL` | WARNING | Falha ao ler a telemetria. |
 | `P5-MON-UNKNOWN` | INFO | Job em inicialização no P5. |
 | `P5-MON-UNKNOWN-LIMIT` | ERROR | Job preso em estado desconhecido. |

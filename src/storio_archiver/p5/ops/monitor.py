@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
+from storio_archiver.p5.ops import tape_wait
 from storio_archiver.p5.ops.base import OpContext
 from storio_archiver.p5.ops.completion import STATUS_OK, STATUS_UNKNOWN, check_completion
 from storio_archiver.p5.ops.telemetry import Sample, base_duration, compute_sample, simulated_eta
@@ -45,6 +46,7 @@ class MonitorRun:
     last_kb_time: float | None = None
     unknown_retries: int = 0
     cycles: int = 0
+    tape: tape_wait.TapeWaitState = field(default_factory=tape_wait.TapeWaitState)
 
 
 def monitor_job(
@@ -125,11 +127,14 @@ def _poll_once(ctx: OpContext, run: MonitorRun) -> str:
         run.total_bytes,
         base,
     )
+    request = tape_wait.find_request(out_mon) if reading.status not in DONE_STATUSES else None
+    stalled = request if tape_wait.is_stalled(run.tape, request, reading.current_kb, run.last_kb) else None
+    tape_wait.track(ctx, run.tape, run.job_id, stalled, now)
     if reading.current_kb > 0:
         run.last_kb = reading.current_kb
         run.last_kb_time = now
     _log_cycle(ctx, run, reading, sample)
-    _notify(ctx, run, reading.status, sample)
+    _notify(ctx, run, reading.status, sample, tape_wait.payload(run.tape, now))
     return _decide(ctx, run, reading, sample)
 
 
@@ -146,12 +151,15 @@ def _log_cycle(ctx: OpContext, run: MonitorRun, reading: MonitorReading, sample:
     ctx.log.extra("debug", "Telemetria do job calculada.", dev, code="P5-MON-CYCLE", cycle=run.cycles)
 
 
-def _notify(ctx: OpContext, run: MonitorRun, status: str, sample: Sample) -> None:
+def _notify(
+    ctx: OpContext, run: MonitorRun, status: str, sample: Sample, tape: dict[str, Any] | None
+) -> None:
     """Entrega o progresso à tela (se houver quem ouça) e depois ao rastreador, como o legado."""
     if run.progress_callback:
-        run.progress_callback(
-            _payload(run.job_id, status, sample.pct, int(sample.elapsed), sample.eta, sample.speed_mb)
-        )
+        data = _payload(run.job_id, status, sample.pct, int(sample.elapsed), sample.eta, sample.speed_mb)
+        if tape is not None:
+            data["tape_wait"] = tape  # novo: só aparece quando o P5 está pedindo fita
+        run.progress_callback(data)
     ctx.tracker.update_job(run.job_id, status, sample.pct, sample.speed_mb)
 
 

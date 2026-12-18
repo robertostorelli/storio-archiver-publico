@@ -17,6 +17,13 @@
   </header>
   <div class="painel-corpo">
     <p class="texto-legado item-frase" data-texto="flow.status_text" data-traduz>{{ texto("flow.status_text") }}</p>
+    <div class="espera espera-fita" data-mostra="flow.tape_wait"{% if not flow.get("tape_wait") %} hidden{% endif %}>
+      <span class="espera-icone">{{ icone("alerta") }}</span>
+      <div class="espera-texto">
+        <strong>{{ t("P5 aguardando fita") }}</strong>
+        <span>{{ t("O job só grava quando o P5 recebe uma fita gravável. O app continua acompanhando e não cancela o job.") }}</span>
+      </div>
+    </div>
     <div class="espera" data-mostra="flow.waiting"{% if not flow.waiting %} hidden{% endif %}>
       <span class="espera-icone">{{ icone("relogio") }}{{ icone("desconectado") }}</span>
       <div class="espera-texto">

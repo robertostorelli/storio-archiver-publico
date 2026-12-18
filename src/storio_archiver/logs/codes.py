@@ -108,6 +108,12 @@ CODES: dict[str, CodeInfo] = {
     "P5-MON-SIM-START": _info("INFO", "Gravação simulada iniciada.", "Simulated write started."),
     "P5-MON-START": _info("INFO", "Monitoramento do job iniciado.", "Job monitoring started."),
     "P5-MON-STOPPED": _info("WARNING", "Job parado ou cancelado no P5.", "Job stopped or canceled in P5."),
+    "P5-MON-TAPE-OK": _info(
+        "INFO", "P5 aceitou a fita e voltou a gravar.", "P5 accepted the tape, writing again."
+    ),
+    "P5-MON-TAPE-WAIT": _info(
+        "WARNING", "P5 parado pedindo fita gravável.", "P5 stalled asking for a writable tape."
+    ),
     "P5-MON-TELEMETRY-FAIL": _info("WARNING", "Falha ao ler a telemetria.", "Telemetry read failed."),
     "P5-MON-UNKNOWN": _info("INFO", "Job em inicialização no P5.", "Job initializing in P5."),
     "P5-MON-UNKNOWN-LIMIT": _info("ERROR", "Job preso em estado desconhecido.", "Job stuck as unknown."),

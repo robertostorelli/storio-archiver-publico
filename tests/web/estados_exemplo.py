@@ -31,6 +31,13 @@ GRAVANDO: dict[str, Any] = ITEM | {"phase": "running", "step": "gravando", "item
 GRAVANDO |= {"status_text": "Gravando para fita: 42% concluído (Decorridos: 310s)", "job_id": "10234"}
 GRAVANDO |= {"size_text": "120.5 GB / 3412 arq", "speed_text": "180.3 MB/s", "eta_text": "00:12:40"}
 GRAVANDO |= {"size_bytes": 129385000000, "file_count": 3412, "speed_mb": 180.3, "eta_seconds": 760.0}
+FITA: dict[str, Any] = GRAVANDO | {"item_pct": 0.0, "speed_text": "Parado: sem fita", "speed_mb": 0.0}
+FITA |= {"eta_text": "Aguardando fita do pool archive-manual"}
+FITA |= {"tape_wait": {"pool": "archive-manual", "drive": "sg1", "volume": "10180", "minutes": "12"}}
+FITA |= {
+    "status_text": "P5 aguardando fita gravável do pool archive-manual há 12 min (drive: sg1; fita no drive: "
+    "10180). Coloque uma fita desse pool no drive ou resolva o pedido no P5."
+}
 PREPARANDO: dict[str, Any] = ITEM | {"phase": "preparing", "step": "conexao"}
 PREPARANDO |= {"status_text": "Item 2 de 5 sendo processado..."}
 SCHEDULER: dict[str, Any] = RUN | {"mode": "live", "mode_label": "LIVE", "phase": "waiting"}
@@ -123,6 +130,7 @@ ESTADOS: dict[str, dict[str, Any]] = {
     "ocioso": _monta(),
     "preparando": _monta(PREPARANDO),
     "gravando": _monta(GRAVANDO),
+    "aguardando-fita": _monta(FITA),
     "espera-outside": _monta(_espera("outside")),
     "espera-paused": _monta(_espera("paused")),
     "espera-idle": _monta(_espera("idle")),

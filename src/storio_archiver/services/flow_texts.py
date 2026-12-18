@@ -54,6 +54,12 @@ SPEED_WAITING = "Em Espera (Agendado)"  # gui.py:1055
 ETA_IDLE = "Aguardando..."  # gui.py:301
 ETA_DONE = "Finalizado"  # gui.py:1026
 ETA_WAITING = "Início/Checagem às {start}"  # gui.py:1056
+STATUS_TAPE_WAIT = (  # novo: o P5 pede fita ("Volumes required" no relatório do job)
+    "P5 aguardando fita gravável do pool {pool} há {minutes} min (drive: {drive}; fita no drive: {volume}). "
+    "Coloque uma fita desse pool no drive ou resolva o pedido no P5."
+)
+SPEED_TAPE_WAIT = "Parado: sem fita"
+ETA_TAPE_WAIT = "Aguardando fita do pool {pool}"
 INFERRED_LINE = "Item {index}: {name} (job {job_id})"
 
 WAIT_START_DEFAULT = "21:00"  # gui.py:1037
