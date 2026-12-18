@@ -104,5 +104,8 @@
   "O dia todo (início igual ao fim)": "All day (start equals end)",
   "P5 aguardando fita gravável do pool {pool} há {minutes} min (drive: {drive}; fita no drive: {volume}). Coloque uma fita desse pool no drive ou resolva o pedido no P5.": "P5 waiting for a writable tape from pool {pool} for {minutes} min (drive: {drive}; tape in drive: {volume}). Load a tape from this pool into the drive or resolve the request in P5.",
   "Parado: sem fita": "Stalled: no tape",
-  "Aguardando fita do pool {pool}": "Waiting for a tape from pool {pool}"
+  "Aguardando fita do pool {pool}": "Waiting for a tape from pool {pool}",
+  "P5 aguardando drive livre para o pool {pool} há {minutes} min (drive: {drive}; fita no drive: {volume}). Todos os drives estão em uso: veja no P5 qual trabalho está usando o drive.": "P5 waiting for a free drive for pool {pool} for {minutes} min (drive: {drive}; tape in drive: {volume}). All drives are in use: check in P5 which job is using the drive.",
+  "Parado: drive ocupado": "Stalled: drive busy",
+  "Aguardando drive livre": "Waiting for a free drive"
 }

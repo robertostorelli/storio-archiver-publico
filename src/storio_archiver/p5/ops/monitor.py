@@ -127,15 +127,21 @@ def _poll_once(ctx: OpContext, run: MonitorRun) -> str:
         run.total_bytes,
         base,
     )
-    request = tape_wait.find_request(out_mon) if reading.status not in DONE_STATUSES else None
-    stalled = request if tape_wait.is_stalled(run.tape, request, reading.current_kb, run.last_kb) else None
-    tape_wait.track(ctx, run.tape, run.job_id, stalled, now)
+    _track_tape(ctx, run, reading, now)
     if reading.current_kb > 0:
         run.last_kb = reading.current_kb
         run.last_kb_time = now
     _log_cycle(ctx, run, reading, sample)
     _notify(ctx, run, reading.status, sample, tape_wait.payload(run.tape, now))
     return _decide(ctx, run, reading, sample)
+
+
+def _track_tape(ctx: OpContext, run: MonitorRun, reading: MonitorReading, now: float) -> None:
+    """Acompanha a espera por fita ou drive no P5; job encerrado encerra a espera."""
+    if reading.status in DONE_STATUSES or reading.status in STOPPED_STATUSES:
+        tape_wait.finish(ctx, run.tape, run.job_id, now)
+        return
+    tape_wait.track(ctx, run.tape, run.job_id, tape_wait.read_report(reading.report_text), now)
 
 
 def _log_cycle(ctx: OpContext, run: MonitorRun, reading: MonitorReading, sample: Sample) -> None:

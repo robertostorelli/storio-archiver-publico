@@ -102,6 +102,9 @@ CODES: dict[str, CodeInfo] = {
     "P5-MON-CYCLE": _info("DEBUG", "Telemetria do ciclo calculada.", "Cycle telemetry computed."),
     "P5-MON-DONE": _info("INFO", "O job chegou ao estado final.", "The job reached a final state."),
     "P5-MON-PARSE": _info("TRACE", "Linha de telemetria interpretada.", "Telemetry line parsed."),
+    "P5-MON-DRIVE-BUSY": _info(
+        "WARNING", "P5 parado: drives do pool em uso.", "P5 stalled: pool drives in use."
+    ),
     "P5-MON-RUNNING": _info("INFO", "Job gravando (aviso periódico).", "Job writing (periodic notice)."),
     "P5-MON-SIM-DONE": _info("SUCCESS", "Gravação simulada concluída.", "Simulated write finished."),
     "P5-MON-SIM-PROGRESS": _info("INFO", "Progresso da gravação simulada.", "Simulated write progress."),
@@ -109,7 +112,7 @@ CODES: dict[str, CodeInfo] = {
     "P5-MON-START": _info("INFO", "Monitoramento do job iniciado.", "Job monitoring started."),
     "P5-MON-STOPPED": _info("WARNING", "Job parado ou cancelado no P5.", "Job stopped or canceled in P5."),
     "P5-MON-TAPE-OK": _info(
-        "INFO", "P5 aceitou a fita e voltou a gravar.", "P5 accepted the tape, writing again."
+        "INFO", "P5 voltou a gravar depois de parado.", "P5 writing again after stalling."
     ),
     "P5-MON-TAPE-WAIT": _info(
         "WARNING", "P5 parado pedindo fita gravável.", "P5 stalled asking for a writable tape."
@@ -248,6 +251,9 @@ CODES: dict[str, CodeInfo] = {
     "SSH-CONNECTED-ROOT": _info("SUCCESS", "SSH conectado como root.", "SSH connected as root."),
     "SSH-CONNECTED-USER": _info("SUCCESS", "SSH conectado como usuário comum.", "SSH connected as a user."),
     "SSH-CONNECTING": _info("INFO", "Abrindo a conexão SSH.", "Opening the SSH connection."),
+    "LOG-SSH-IDLE": _info(
+        "WARNING", "Servidor SSH fechou a conexão parada.", "SSH server closed the idle connection."
+    ),
     "SSH-DROP": _info("DEBUG", "Conexão SSH inativa descartada.", "Inactive SSH connection dropped."),
     "SSH-EXCEPTION": _info("ERROR", "Exceção nos comandos por SSH.", "Exception in SSH commands."),
     "SSH-KEY-SKIP": _info("DEBUG", "Tipo de chave sem suporte pulado.", "Unsupported key type skipped."),

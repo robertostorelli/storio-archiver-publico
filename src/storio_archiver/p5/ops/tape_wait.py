@@ -1,4 +1,9 @@
-"""Reconhece no relatório do job quando o P5 está parado pedindo fita gravável ("Volumes required")."""
+"""Reconhece no relatório do job quando o P5 está parado: sem fita gravável ou sem drive livre.
+
+O relatório do P5 mostra só o momento atual e alterna entre o pedido ("Volumes required…", "Cannot
+obtain stream…") e a checagem do drive ("taking inventory", "found volume…"). Por isso a espera só
+termina quando o P5 começa a gravar ou o job acaba; as linhas da checagem não mudam o estado.
+"""
 
 from __future__ import annotations
 
@@ -10,85 +15,119 @@ from storio_archiver.p5.ops.base import OpContext
 
 REMIND_EVERY_SECONDS = 600
 UNKNOWN = "?"
-_POOL_RE = re.compile(r"Volumes required in pool\s+(.+?)\s*(?:->|$)", re.MULTILINE)
+KIND_TAPE = "tape"  # "Volumes required in pool X": nenhuma fita do pool serve para gravar
+KIND_DRIVE = "drive"  # "Cannot obtain stream…": drives/streams ocupados com outro trabalho
+NEUTRAL = "neutral"
+WRITING = "writing"
+_TAPE_RE = re.compile(r"Volumes required in pool\s+(.+?)\s*(?:->|$)", re.MULTILINE)
+_DRIVE_RE = re.compile(r"Cannot obtain stream to mount pool\s+(.+?)\s*(?:->|$)", re.MULTILINE)
+_DRIVE_MARK = "drives currently in use"
+_MOUNT_RE = re.compile(r"Mounting pool\s+(.+?)\s+for writing")
 _VOLUME_RE = re.compile(r"(\S+):\s+found volume\s+(\S+)(?:\s+\(([^)]*)\))?")
+_WRITING_MARKS: tuple[str, ...] = ("Save progress", ": save ", "Positioning volume")
 
 
 @dataclass(frozen=True)
-class TapeRequest:
-    """O que o relatório diz do pedido de fita: pool pedido, drive e fita que está no drive."""
+class Reading:
+    """O que um relatório diz: tipo (fita, drive, escrita ou neutro), pool, drive e fita vistos."""
 
-    pool: str
-    drive: str
-    volume: str
-    seen: int = 1  # quantas vezes o pedido já apareceu no relatório
+    kind: str
+    pool: str = ""
+    drive: str = ""
+    volume: str = ""
 
 
 @dataclass
 class TapeWaitState:
-    """O que o monitor lembra do pedido de fita entre um ciclo e outro."""
+    """O que o monitor lembra da espera entre um ciclo e outro."""
 
+    kind: str = ""
+    pool: str = UNKNOWN
+    drive: str = UNKNOWN
+    volume: str = UNKNOWN
     since: float | None = None
     last_warned: float | None = None
-    request: TapeRequest | None = None
-    resolved_seen: int = 0  # pedidos já atendidos (o relatório guarda as linhas antigas)
 
 
-def find_request(text: str) -> TapeRequest | None:
-    """Devolve o último pedido de fita do relatório, ou None se o P5 não está pedindo fita."""
-    pools = _POOL_RE.findall(text or "")
-    if not pools:
-        return None
-    volumes = _VOLUME_RE.findall(text)
-    drive, volume = UNKNOWN, UNKNOWN
-    if volumes:
-        drive, number, label = volumes[-1]
+def read_report(text: str) -> Reading:
+    """Classifica o relatório do P5 e tira dele o pool, o drive e a fita, quando aparecem."""
+    text = text or ""
+    drive, volume = "", ""
+    found = _VOLUME_RE.findall(text)
+    if found:
+        drive, number, label = found[-1]
         volume = f"{number} ({label})" if label else number
-    return TapeRequest(pools[-1].strip() or UNKNOWN, drive, volume, len(pools))
+    mount = _MOUNT_RE.findall(text)
+    pool = mount[-1].strip() if mount else ""
+    if any(mark in text for mark in _WRITING_MARKS):
+        return Reading(WRITING, pool, drive, volume)
+    tape = _TAPE_RE.findall(text)
+    if tape:
+        return Reading(KIND_TAPE, tape[-1].strip(), drive, volume)
+    stream = _DRIVE_RE.findall(text)
+    if stream or _DRIVE_MARK in text:
+        return Reading(KIND_DRIVE, stream[-1].strip() if stream else pool, drive, volume)
+    return Reading(NEUTRAL, pool, drive, volume)
 
 
-def is_stalled(
-    state: TapeWaitState, request: TapeRequest | None, current_kb: int, previous_kb: int | None
-) -> bool:
-    """Pedido de fita só conta se for novo e se nada foi gravado desde o ciclo anterior."""
-    if request is None or request.seen <= state.resolved_seen:
-        return False
-    return current_kb <= 0 or (previous_kb is not None and current_kb <= previous_kb)
-
-
-def track(ctx: OpContext, state: TapeWaitState, job_id: str, request: TapeRequest | None, now: float) -> None:
-    """Atualiza o estado e registra início, lembrete a cada 10 min e fim da espera por fita."""
-    if request is None:
-        if state.since is not None:
-            minutes = int((now - state.since) // 60)
-            msg = f"P5 aceitou a fita; Job {job_id} voltou a gravar após {minutes} min de espera."
-            ctx.log.extra("info", msg, f"minutos={minutes}", code="P5-MON-TAPE-OK")
-            state.resolved_seen = state.request.seen if state.request else state.resolved_seen
-        state.since, state.last_warned, state.request = None, None, None
+def track(ctx: OpContext, state: TapeWaitState, job_id: str, reading: Reading, now: float) -> None:
+    """Atualiza a espera: começa no pedido, segue nas linhas neutras e termina quando o P5 grava."""
+    state.drive = reading.drive or state.drive
+    state.volume = reading.volume or state.volume
+    if reading.kind == WRITING:
+        finish(ctx, state, job_id, now)
         return
+    if reading.kind == NEUTRAL:
+        return
+    changed = reading.kind != state.kind
+    state.pool = reading.pool or state.pool
+    state.kind = reading.kind
     if state.since is None:
         state.since = now
-    state.request = request
-    if state.last_warned is None or now - state.last_warned >= REMIND_EVERY_SECONDS:
+    if changed or state.last_warned is None or now - state.last_warned >= REMIND_EVERY_SECONDS:
         state.last_warned = now
-        _warn(ctx, job_id, request, int((now - state.since) // 60))
+        _warn(ctx, state, job_id, now)
 
 
-def _warn(ctx: OpContext, job_id: str, request: TapeRequest, minutes: int) -> None:
-    """Avisa que o job está parado esperando fita e o que fazer."""
-    msg = (
-        f"Job P5 {job_id} parado: o P5 pede fita gravável do pool {request.pool} "
-        f"(drive: {request.drive}; fita no drive: {request.volume}; há {minutes} min). "
-        "Coloque uma fita desse pool no drive ou resolva o pedido no P5."
+def finish(ctx: OpContext, state: TapeWaitState, job_id: str, now: float) -> None:
+    """Encerra a espera (se havia) e registra quanto tempo o P5 ficou parado."""
+    if state.since is not None:
+        minutes = int((now - state.since) // 60)
+        msg = f"P5 voltou a gravar o Job {job_id} depois de {minutes} min parado."
+        ctx.log.extra("info", msg, f"minutos={minutes}, tipo={state.kind}", code="P5-MON-TAPE-OK")
+    state.kind, state.since, state.last_warned = "", None, None
+
+
+def _warn(ctx: OpContext, state: TapeWaitState, job_id: str, now: float) -> None:
+    """Avisa que o job está parado no P5, por quê e o que fazer."""
+    minutes = int((now - (state.since or now)) // 60)
+    where = f"drive: {state.drive}; fita no drive: {state.volume}; há {minutes} min"
+    dev = (
+        f"tipo={state.kind}, pool={state.pool}, drive={state.drive}, volume={state.volume}, minutos={minutes}"
     )
-    dev = f"pool={request.pool}, drive={request.drive}, volume={request.volume}, minutos={minutes}"
-    ctx.log.extra("warning", msg, dev, code="P5-MON-TAPE-WAIT")
+    if state.kind == KIND_TAPE:
+        msg = (
+            f"Job P5 {job_id} parado: o P5 pede fita gravável do pool {state.pool} ({where}). "
+            "Coloque uma fita desse pool no drive ou resolva o pedido no P5."
+        )
+        ctx.log.extra("warning", msg, dev, code="P5-MON-TAPE-WAIT")
+        return
+    msg = (
+        f"Job P5 {job_id} parado: todos os drives do pool {state.pool} estão em uso ({where}). "
+        "Veja no P5 qual trabalho está usando o drive."
+    )
+    ctx.log.extra("warning", msg, dev, code="P5-MON-DRIVE-BUSY")
 
 
 def payload(state: TapeWaitState, now: float) -> dict[str, Any] | None:
-    """Resumo do pedido para a tela, ou None quando o P5 não está esperando fita."""
-    if state.request is None or state.since is None:
+    """Resumo da espera para a tela, ou None quando o P5 não está parado."""
+    if state.since is None:
         return None
-    request = state.request
     minutes = int((now - state.since) // 60)
-    return {"pool": request.pool, "drive": request.drive, "volume": request.volume, "minutes": minutes}
+    return {
+        "kind": state.kind,
+        "pool": state.pool,
+        "drive": state.drive,
+        "volume": state.volume,
+        "minutes": minutes,
+    }

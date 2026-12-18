@@ -8,7 +8,13 @@ from storio_archiver.services import text_codes
 from storio_archiver.services.state import FlowState, begin_run, reduce_flow
 
 NOW = datetime(2026, 12, 18, 15, 0, 0)
-TAPE = {"pool": "archive-manual", "drive": "sg1", "volume": "10180 (archive-manual.0125)", "minutes": 12}
+TAPE = {
+    "kind": "tape",
+    "pool": "archive-manual",
+    "drive": "sg1",
+    "volume": "10180 (archive-manual.0125)",
+    "minutes": 12,
+}
 PROGRESS = {"job_id": "12144", "status": "running", "pct": 0, "elapsed": 720, "eta": 0, "speed": 0.0}
 
 
@@ -47,3 +53,11 @@ def test_tape_wait_texts_are_translatable() -> None:
     assert text_codes.match("flow.status_text", state.status_text)[0][0] == "flow.status_text.tape_wait"
     assert text_codes.match("flow.speed_text", state.speed_text)[0][0] == "flow.speed_text.tape_wait"
     assert text_codes.match("flow.eta_text", state.eta_text)[0][0] == "flow.eta_text.tape_wait"
+
+
+def test_drive_busy_uses_its_own_texts() -> None:
+    """Drive ocupado tem frase, velocidade e tempo restante próprios, também traduzíveis."""
+    state = _progress(_recording(), {**PROGRESS, "tape_wait": {**TAPE, "kind": "drive"}})
+    assert state.speed_text == "Parado: drive ocupado"
+    assert state.eta_text == "Aguardando drive livre"
+    assert text_codes.match("flow.status_text", state.status_text)[0][0] == "flow.status_text.drive_busy"

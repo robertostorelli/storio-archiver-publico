@@ -37,6 +37,7 @@ TEMPLATES: dict[str, str] = {
     "flow.status_text.job": ft.STATUS_JOB,
     "flow.status_text.progress": ft.STATUS_PROGRESS,
     "flow.status_text.tape_wait": ft.STATUS_TAPE_WAIT,
+    "flow.status_text.drive_busy": ft.STATUS_DRIVE_BUSY,
     "flow.wait.outside": ft.WAIT_TEXTS[ft.WAIT_OUTSIDE],
     "flow.wait.paused": ft.WAIT_TEXTS[ft.WAIT_PAUSED],
     "flow.wait.idle": ft.WAIT_TEXTS[ft.WAIT_IDLE],
@@ -44,10 +45,12 @@ TEMPLATES: dict[str, str] = {
     "flow.size_text.value": ft.SIZE_TEXT,
     "flow.speed_text.waiting": ft.SPEED_WAITING,
     "flow.speed_text.tape_wait": ft.SPEED_TAPE_WAIT,
+    "flow.speed_text.drive_busy": ft.SPEED_DRIVE_BUSY,
     "flow.eta_text.idle": ft.ETA_IDLE,
     "flow.eta_text.done": ft.ETA_DONE,
     "flow.eta_text.waiting": ft.ETA_WAITING,
     "flow.eta_text.tape_wait": ft.ETA_TAPE_WAIT,
+    "flow.eta_text.drive_busy": ft.ETA_DRIVE_BUSY,
     "flow.stop_text.after_item": ft.STOP_AFTER_ITEM,
     "flow.stop_text.safe_point": ft.STOP_SAFE_POINT,
     "flow.mode_label.live": MODE_LIVE,
@@ -134,6 +137,7 @@ _STATUS_MORE = (
     "flow.status_text.job",
     "flow.status_text.progress",
     "flow.status_text.tape_wait",
+    "flow.status_text.drive_busy",
 )
 _WAIT = ("flow.wait.outside", "flow.wait.paused", "flow.wait.idle", "flow.wait.retry")
 _SSH = ("settings.ssh_text.off", "settings.ssh_text.on")
@@ -152,7 +156,7 @@ FIELDS: dict[str, tuple[str, ...]] = {
     "flow.status_text": _STATUS + _STATUS_MORE + _WAIT,
     "flow.waiting.text": _WAIT,
     "flow.size_text": ("flow.size_text.value",),
-    "flow.speed_text": ("flow.speed_text.waiting", "flow.speed_text.tape_wait"),
+    "flow.speed_text": _codes("flow.speed_text."),
     "flow.eta_text": _codes("flow.eta_text."),
     "flow.stop_text": _codes("flow.stop_text."),
     "flow.mode_label": _codes("flow.mode_label."),

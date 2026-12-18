@@ -469,6 +469,7 @@ registra o nível do log que voltou ao padrão no prazo escolhido. O `WEB-ACTION
 | `LOG-LEVEL-CHANGED` | INFO | Nível de log de um destino alterado. |
 | `LOG-ROTATE-FAIL` | WARNING | Não foi possível girar um arquivo de log; a gravação continua no mesmo arquivo. |
 | `LOG-SETUP-WARN` | WARNING | Problema ao montar o log. |
+| `LOG-SSH-IDLE` | WARNING | Servidor SSH fechou a conexão parada. |
 | `LOG-WRITE-FAIL` | WARNING | Não foi possível gravar em um arquivo de log; as linhas deste destino estão sendo perdidas. |
 | `P5-BATCH` | DEBUG | Lote Tcl executado no nsdchat. |
 | `P5-BATCH-NOTE-FAIL` | DEBUG | O registro do lote falhou. |
@@ -490,6 +491,7 @@ registra o nível do log que voltou ao padrão no prazo escolhido. O `WEB-ACTION
 | `P5-LOCAL-RUN` | DEBUG | Executando o nsdchat local. |
 | `P5-MON-CYCLE` | DEBUG | Telemetria do ciclo calculada. |
 | `P5-MON-DONE` | INFO | O job chegou ao estado final. |
+| `P5-MON-DRIVE-BUSY` | WARNING | P5 parado: drives do pool em uso. |
 | `P5-MON-PARSE` | TRACE | Linha de telemetria interpretada. |
 | `P5-MON-RUNNING` | INFO | Job gravando (aviso periódico). |
 | `P5-MON-SIM-DONE` | SUCCESS | Gravação simulada concluída. |
@@ -497,7 +499,7 @@ registra o nível do log que voltou ao padrão no prazo escolhido. O `WEB-ACTION
 | `P5-MON-SIM-START` | INFO | Gravação simulada iniciada. |
 | `P5-MON-START` | INFO | Monitoramento do job iniciado. |
 | `P5-MON-STOPPED` | WARNING | Job parado ou cancelado no P5. |
-| `P5-MON-TAPE-OK` | INFO | P5 aceitou a fita e voltou a gravar. |
+| `P5-MON-TAPE-OK` | INFO | P5 voltou a gravar depois de parado. |
 | `P5-MON-TAPE-WAIT` | WARNING | P5 parado pedindo fita gravável. |
 | `P5-MON-TELEMETRY-FAIL` | WARNING | Falha ao ler a telemetria. |
 | `P5-MON-UNKNOWN` | INFO | Job em inicialização no P5. |

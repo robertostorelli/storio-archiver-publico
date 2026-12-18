@@ -22,6 +22,7 @@ from storio_archiver.logs.handlers import (
 )
 from storio_archiver.logs.levels import TRACE, level_from_name, level_name, register_levels
 from storio_archiver.logs.queueing import AsyncQueueHandler, NameFilter, SafeQueueListener
+from storio_archiver.logs.third_party import SshDropFilter
 
 JSONL_NAME = "storio-archiver.jsonl"
 TRANSCRIPT_NAME = "p5-transcricao.log"
@@ -166,6 +167,7 @@ def setup_logging(
     handlers = _build_handlers(paths, settings, bus, console, problems)
     log_queue: queue.Queue[logging.LogRecord] = queue.Queue()
     queue_handler = AsyncQueueHandler(log_queue)
+    queue_handler.addFilter(SshDropFilter())
     queue_handler.addFilter(RedactingFilter(redactor))
     listener = SafeQueueListener(log_queue, *handlers.values())
     runtime = LoggingRuntime(handlers, queue_handler, listener)

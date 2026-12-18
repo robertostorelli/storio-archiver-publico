@@ -15,7 +15,32 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
-Nada ainda depois da 3.0.0-rc.7.
+Nada ainda depois da 3.0.0-rc.8.
+
+## [3.0.0-rc.8] - 2026-12-18
+
+A transcrição do P5 de 18/12 mostrou o que a rc.7 não cobria. O relatório do job mostra só o momento
+atual e alterna, a cada 5 minutos, entre o pedido de fita e a checagem do drive ("taking inventory").
+Depois das 16:10, a mensagem mudou para "Cannot obtain stream" (todos os drives em uso). E as linhas
+vermelhas "Socket exception … (10054)" eram só o servidor SSH fechando a conexão parada.
+
+### Adicionado
+
+- Aviso **"P5 aguardando drive livre"** quando o relatório do job diz "all streams and/or drives
+  currently in use / Cannot obtain stream to mount pool …": cartão amarelo, "Parado: drive ocupado" e
+  "Aguardando drive livre" na tela, código `P5-MON-DRIVE-BUSY` (WARNING) no log.
+- Código `LOG-SSH-IDLE` (WARNING): o servidor SSH fechou a conexão que estava parada e o app abriu outra.
+
+### Corrigido
+
+- O aviso "P5 aguardando fita" da rc.7 ligava e desligava a cada checagem do drive e, depois do
+  primeiro "P5-MON-TAPE-OK", não voltava mais. Agora a espera começa no pedido, segue durante as linhas
+  de checagem ("taking inventory", "found volume", "position to label", fita sendo carregada) e só
+  termina quando o P5 começa a gravar ("Save progress", "Positioning volume") ou o job acaba. O drive e
+  a fita vistos na checagem ficam guardados para a frase do aviso.
+- A queda da conexão SSH parada (`Socket exception … 10054` do paramiko) aparecia como **ERROR**. A
+  gravação não é afetada (o app reconecta na consulta seguinte), então agora é um WARNING com a
+  explicação; a mensagem original fica no detalhe da linha.
 
 ## [3.0.0-rc.7] - 2026-12-18
 

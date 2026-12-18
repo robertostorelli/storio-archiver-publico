@@ -60,6 +60,13 @@ STATUS_TAPE_WAIT = (  # novo: o P5 pede fita ("Volumes required" no relatório d
 )
 SPEED_TAPE_WAIT = "Parado: sem fita"
 ETA_TAPE_WAIT = "Aguardando fita do pool {pool}"
+STATUS_DRIVE_BUSY = (  # novo: "Cannot obtain stream" no relatório do job
+    "P5 aguardando drive livre para o pool {pool} há {minutes} min "
+    "(drive: {drive}; fita no drive: {volume}). "
+    "Todos os drives estão em uso: veja no P5 qual trabalho está usando o drive."
+)
+SPEED_DRIVE_BUSY = "Parado: drive ocupado"
+ETA_DRIVE_BUSY = "Aguardando drive livre"
 INFERRED_LINE = "Item {index}: {name} (job {job_id})"
 
 WAIT_START_DEFAULT = "21:00"  # gui.py:1037

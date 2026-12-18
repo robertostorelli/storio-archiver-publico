@@ -72,6 +72,7 @@ primeira linha do docstring; o contrato entre os módulos está em [`arquitetura
 | `storio_archiver.logs.levels` | Níveis de log do Storio-Archiver: os do Python mais TRACE e SUCCESS. |
 | `storio_archiver.logs.queueing` | Fila do log: o emissor só enfileira (com número de sequência) e um único gravador escreve. |
 | `storio_archiver.logs.setup` | Montagem do log: destinos, fila única, níveis ao vivo e encerramento com flush. |
+| `storio_archiver.logs.third_party` | Ajustes nas linhas de bibliotecas de terceiros antes de irem para os arquivos de log. |
 | `storio_archiver.logs.timing` | Medição de etapas: registra início, fim e duração em milissegundos. |
 | `storio_archiver.p5` | Conversa com o Archiware P5 (nsdchat local ou por SSH); espelha legado/Bufalos/src/lto_writer.py. |
 | `storio_archiver.p5.client` | Cliente do Archiware P5: equivalente ao LTOWriter do legado (um por ciclo do fluxo e um por varredura). |
@@ -84,7 +85,7 @@ primeira linha do docstring; o contrato entre os módulos está em [`arquitetura
 | `storio_archiver.p5.ops.monitor` | Monitor do job no P5: consulta a cada 5 s até um estado final e lê a conclusão (lto_writer.py:554). |
 | `storio_archiver.p5.ops.submit` | Submissão do arquivamento de uma pasta e leitura do Job ID (lto_writer.py:503). |
 | `storio_archiver.p5.ops.tape_space` | Checagem de fita e espaço no pool do plano; aprova quando não consegue consultar (lto_writer.py:418). |
-| `storio_archiver.p5.ops.tape_wait` | Reconhece no relatório do job quando o P5 está parado pedindo fita gravável ("Volumes required"). |
+| `storio_archiver.p5.ops.tape_wait` | Reconhece no relatório do job quando o P5 está parado: sem fita gravável ou sem drive livre. |
 | `storio_archiver.p5.ops.telemetry` | Contas do monitor: velocidade, bytes gravados, percentual e tempo restante (funções puras). |
 | `storio_archiver.p5.pathmap` | Conversão do caminho de Windows para o caminho do volume no servidor do P5 (função pura). |
 | `storio_archiver.p5.states` | Estados da conexão SSH e da gravação, com os mesmos nomes e textos do legado. |
@@ -1273,6 +1274,17 @@ Arquivo: `src/storio_archiver/logs/setup.py`
 | `_quiet` | `def _quiet(action: Callable[[], object]) -> None` | Chama uma ação de encerramento (flush, close) sem deixar erro de disco subir. |
 | `_shutdown_previous` | `def _shutdown_previous() -> None` | Encerra a montagem anterior, se houver, para que um novo setup não duplique destinos. |
 
+### `storio_archiver.logs.third_party`
+
+Ajustes nas linhas de bibliotecas de terceiros antes de irem para os arquivos de log.
+
+Arquivo: `src/storio_archiver/logs/third_party.py`
+
+| Nome | Assinatura | Resumo |
+|---|---|---|
+| `SshDropFilter` | `class SshDropFilter(logging.Filter)` | Troca o ERROR do paramiko por queda de conexão ociosa por um WARNING que explica o que houve. |
+| `SshDropFilter.filter` | `def filter(self, record: logging.LogRecord) -> bool` | Reescreve a linha quando é queda de socket do paramiko; nunca descarta nada. |
+
 ### `storio_archiver.logs.timing`
 
 Medição de etapas: registra início, fim e duração em milissegundos.
@@ -1409,6 +1421,7 @@ Arquivo: `src/storio_archiver/p5/ops/monitor.py`
 | `_simulate` | `def _simulate(ctx: OpContext, run: MonitorRun) -> tuple[bool, str]` | Gravação simulada: 11 passos de 10 % com 0,5 s entre eles, sem falar com o P5. |
 | `_payload` | `def _payload(job_id: str, status: str, pct: int, elapsed: int, eta: int, speed: float) -> dict[str, Any]` | Monta o dicionário de progresso com as mesmas chaves, na mesma ordem do legado. |
 | `_poll_once` | `def _poll_once(ctx: OpContext, run: MonitorRun) -> str` | Faz um ciclo: consulta, contas, aviso à tela e ao rastreador e decisão pelo status. |
+| `_track_tape` | `def _track_tape(ctx: OpContext, run: MonitorRun, reading: MonitorReading, now: float) -> None` | Acompanha a espera por fita ou drive no P5; job encerrado encerra a espera. |
 | `_log_cycle` | `def _log_cycle(ctx: OpContext, run: MonitorRun, reading: MonitorReading, sample: Sample) -> None` | Registra de onde saíram status, velocidade, percentual e tempo restante deste ciclo. |
 | `_notify` | `def _notify(ctx: OpContext, run: MonitorRun, status: str, sample: Sample, tape: dict[str, Any] \| None) -> None` | Entrega o progresso à tela (se houver quem ouça) e depois ao rastreador, como o legado. |
 | `_decide` | `def _decide(ctx: OpContext, run: MonitorRun, reading: MonitorReading, sample: Sample) -> str` | Decide pelo status: fim, cancelado, gravando, na fila, desconhecido ou nenhum dos casos. |
@@ -1440,19 +1453,19 @@ Arquivo: `src/storio_archiver/p5/ops/tape_space.py`
 
 ### `storio_archiver.p5.ops.tape_wait`
 
-Reconhece no relatório do job quando o P5 está parado pedindo fita gravável ("Volumes required").
+Reconhece no relatório do job quando o P5 está parado: sem fita gravável ou sem drive livre.
 
 Arquivo: `src/storio_archiver/p5/ops/tape_wait.py`
 
 | Nome | Assinatura | Resumo |
 |---|---|---|
-| `TapeRequest` | `class TapeRequest` | O que o relatório diz do pedido de fita: pool pedido, drive e fita que está no drive. |
-| `TapeWaitState` | `class TapeWaitState` | O que o monitor lembra do pedido de fita entre um ciclo e outro. |
-| `find_request` | `def find_request(text: str) -> TapeRequest \| None` | Devolve o último pedido de fita do relatório, ou None se o P5 não está pedindo fita. |
-| `is_stalled` | `def is_stalled(state: TapeWaitState, request: TapeRequest \| None, current_kb: int, previous_kb: int \| None) -> bool` | Pedido de fita só conta se for novo e se nada foi gravado desde o ciclo anterior. |
-| `track` | `def track(ctx: OpContext, state: TapeWaitState, job_id: str, request: TapeRequest \| None, now: float) -> None` | Atualiza o estado e registra início, lembrete a cada 10 min e fim da espera por fita. |
-| `_warn` | `def _warn(ctx: OpContext, job_id: str, request: TapeRequest, minutes: int) -> None` | Avisa que o job está parado esperando fita e o que fazer. |
-| `payload` | `def payload(state: TapeWaitState, now: float) -> dict[str, Any] \| None` | Resumo do pedido para a tela, ou None quando o P5 não está esperando fita. |
+| `Reading` | `class Reading` | O que um relatório diz: tipo (fita, drive, escrita ou neutro), pool, drive e fita vistos. |
+| `TapeWaitState` | `class TapeWaitState` | O que o monitor lembra da espera entre um ciclo e outro. |
+| `read_report` | `def read_report(text: str) -> Reading` | Classifica o relatório do P5 e tira dele o pool, o drive e a fita, quando aparecem. |
+| `track` | `def track(ctx: OpContext, state: TapeWaitState, job_id: str, reading: Reading, now: float) -> None` | Atualiza a espera: começa no pedido, segue nas linhas neutras e termina quando o P5 grava. |
+| `finish` | `def finish(ctx: OpContext, state: TapeWaitState, job_id: str, now: float) -> None` | Encerra a espera (se havia) e registra quanto tempo o P5 ficou parado. |
+| `_warn` | `def _warn(ctx: OpContext, state: TapeWaitState, job_id: str, now: float) -> None` | Avisa que o job está parado no P5, por quê e o que fazer. |
+| `payload` | `def payload(state: TapeWaitState, now: float) -> dict[str, Any] \| None` | Resumo da espera para a tela, ou None quando o P5 não está parado. |
 
 ### `storio_archiver.p5.ops.telemetry`
 
@@ -2023,7 +2036,7 @@ Arquivo: `src/storio_archiver/services/flow_reducers.py`
 | `inferred_text` | `def inferred_text(jobs: tuple[dict[str, Any], ...]) -> str` | Monta uma linha por Job ID deduzido: "Item 2: PASTA (job 123)". |
 | `on_job_submitted` | `def on_job_submitted(state: FlowState, data: dict[str, Any], processar_logado: bool, now: datetime) -> FlowState` | JOB_SUBMITTED: Job ID na frase de estado (gui.py:1004-1006) e o aviso de Job ID deduzido (PEND-02). |
 | `on_job_progress` | `def on_job_progress(state: FlowState, data: dict[str, Any], processar_logado: bool, now: datetime) -> FlowState` | JOB_PROGRESS: barra do item, velocidade e tempo restante (gui.py:1008-1017). |
-| `with_tape_wait` | `def with_tape_wait(state: FlowState, tape: dict[str, Any]) -> FlowState` | Troca velocidade, tempo restante e frase do item pelo aviso de que o P5 pede fita. |
+| `with_tape_wait` | `def with_tape_wait(state: FlowState, tape: dict[str, Any]) -> FlowState` | Troca velocidade, tempo restante e frase do item pelo aviso de que o P5 está parado. |
 | `on_item_complete` | `def on_item_complete(state: FlowState, data: dict[str, Any], processar_logado: bool, now: datetime) -> FlowState` | ITEM_COMPLETE: conta sucesso ou erro como a tela do legado e fecha o item (gui.py:1019-1034). |
 | `wait_variant` | `def wait_variant(data: dict[str, Any]) -> str` | Escolhe a variante da espera na ordem dos `if` do legado (gui.py:1047-1054). |
 | `on_waiting` | `def on_waiting(state: FlowState, data: dict[str, Any], processar_logado: bool, now: datetime) -> FlowState` | WAITING_SCHEDULE: a espera do agendador, com o texto da variante (gui.py:1036-1056). |
@@ -3658,13 +3671,14 @@ Eventos do fluxo de gravação (vão dentro do `FLOW`, no campo `event`):
 | `P5-MON-CYCLE` | `DEBUG` | Telemetria do ciclo calculada. |
 | `P5-MON-DONE` | `INFO` | O job chegou ao estado final. |
 | `P5-MON-PARSE` | `TRACE` | Linha de telemetria interpretada. |
+| `P5-MON-DRIVE-BUSY` | `WARNING` | P5 parado: drives do pool em uso. |
 | `P5-MON-RUNNING` | `INFO` | Job gravando (aviso periódico). |
 | `P5-MON-SIM-DONE` | `SUCCESS` | Gravação simulada concluída. |
 | `P5-MON-SIM-PROGRESS` | `INFO` | Progresso da gravação simulada. |
 | `P5-MON-SIM-START` | `INFO` | Gravação simulada iniciada. |
 | `P5-MON-START` | `INFO` | Monitoramento do job iniciado. |
 | `P5-MON-STOPPED` | `WARNING` | Job parado ou cancelado no P5. |
-| `P5-MON-TAPE-OK` | `INFO` | P5 aceitou a fita e voltou a gravar. |
+| `P5-MON-TAPE-OK` | `INFO` | P5 voltou a gravar depois de parado. |
 | `P5-MON-TAPE-WAIT` | `WARNING` | P5 parado pedindo fita gravável. |
 | `P5-MON-TELEMETRY-FAIL` | `WARNING` | Falha ao ler a telemetria. |
 | `P5-MON-UNKNOWN` | `INFO` | Job em inicialização no P5. |
@@ -3750,6 +3764,7 @@ Eventos do fluxo de gravação (vão dentro do `FLOW`, no campo `event`):
 | `SSH-CONNECTED-ROOT` | `SUCCESS` | SSH conectado como root. |
 | `SSH-CONNECTED-USER` | `SUCCESS` | SSH conectado como usuário comum. |
 | `SSH-CONNECTING` | `INFO` | Abrindo a conexão SSH. |
+| `LOG-SSH-IDLE` | `WARNING` | Servidor SSH fechou a conexão parada. |
 | `SSH-DROP` | `DEBUG` | Conexão SSH inativa descartada. |
 | `SSH-EXCEPTION` | `ERROR` | Exceção nos comandos por SSH. |
 | `SSH-KEY-SKIP` | `DEBUG` | Tipo de chave sem suporte pulado. |

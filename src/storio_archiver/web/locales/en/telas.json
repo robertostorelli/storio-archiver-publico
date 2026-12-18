@@ -58,5 +58,7 @@
   "Lista de novidades não encontrada": "List of changes not found",
   "Gera um .zip com o log e a configuração, sem senhas, para mandar ao suporte.": "Creates a .zip with the log and the settings, without passwords, to send to support.",
   "P5 aguardando fita": "P5 waiting for a tape",
-  "O job só grava quando o P5 recebe uma fita gravável. O app continua acompanhando e não cancela o job.": "The job only writes once P5 gets a writable tape. The app keeps watching and does not cancel the job."
+  "O job só grava quando o P5 recebe uma fita gravável. O app continua acompanhando e não cancela o job.": "The job only writes once P5 gets a writable tape. The app keeps watching and does not cancel the job.",
+  "P5 aguardando drive livre": "P5 waiting for a free drive",
+  "O job só grava quando o P5 consegue um drive. Outro trabalho está usando o drive; o app continua acompanhando e não cancela o job.": "The job only writes once P5 gets a drive. Another job is using the drive; the app keeps watching and does not cancel the job."
 }

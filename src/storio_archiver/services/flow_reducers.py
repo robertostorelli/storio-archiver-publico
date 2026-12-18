@@ -155,15 +155,17 @@ def on_job_progress(
 
 
 def with_tape_wait(state: FlowState, tape: dict[str, Any]) -> FlowState:
-    """Troca velocidade, tempo restante e frase do item pelo aviso de que o P5 pede fita."""
-    fields = {key: str(tape.get(key, "?")) for key in ("pool", "drive", "volume", "minutes")}
+    """Troca velocidade, tempo restante e frase do item pelo aviso de que o P5 está parado."""
+    fields = {key: str(tape.get(key, "?")) for key in ("kind", "pool", "drive", "volume", "minutes")}
+    drive = fields["kind"] == "drive"
+    status = texts.STATUS_DRIVE_BUSY if drive else texts.STATUS_TAPE_WAIT
     return replace(
         state,
         tape_wait=fields,
         speed_mb=0.0,
-        speed_text=texts.SPEED_TAPE_WAIT,
-        eta_text=texts.ETA_TAPE_WAIT.format(pool=fields["pool"]),
-        status_text=texts.STATUS_TAPE_WAIT.format(**fields),
+        speed_text=texts.SPEED_DRIVE_BUSY if drive else texts.SPEED_TAPE_WAIT,
+        eta_text=texts.ETA_DRIVE_BUSY if drive else texts.ETA_TAPE_WAIT.format(pool=fields["pool"]),
+        status_text=status.format(**fields),
     )
 
 

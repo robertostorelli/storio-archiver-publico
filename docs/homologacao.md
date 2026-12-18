@@ -142,7 +142,7 @@ a gravação real: confira no P5 depois de cada passo que grava.
 | HOM-604 | Programe de novo para mais tarde, desmarque «Agendador ativo» e clique em «Salvar». | Aparece «Desligar o agendador?» com «Cancelar a programação», «Desligar e gravar agora» e «Voltar». «Voltar» não muda nada. «Cancelar a programação» desliga o agendador sem gravar (`SVC-SCHED-CANCEL`). Repita e escolha «Desligar e gravar agora»: a gravação real começa na hora (`SVC-SCHED-RUN-NOW`). Com a planilha em somente leitura, essa escolha pede o aviso extra. Sem JavaScript (HOM-313), a mesma pergunta aparece como uma página. |
 | HOM-605 | Pela rede, entre com «Somente acompanhar». | O bloco Agendador mostra a frase e a linha do tempo, sem caixa, campos nem botões. |
 
-## 3.0.0-rc.7 — aviso de fita (cerca de 10 minutos, quando o P5 pedir fita)
+## 3.0.0-rc.7 e rc.8 — aviso de fita ou drive (cerca de 10 minutos, quando o P5 pedir fita)
 
 Faça quando houver um job esperando fita, ou provoque: deixe no drive uma fita que o pool não aceita
 para gravar e envie uma pasta pequena da aba de teste.
@@ -151,6 +151,8 @@ para gravar e envie uma pasta pequena da aba de teste.
 |---|---|---|
 | HOM-701 | Com o job esperando fita no P5 («Volumes required» no relatório do job), olhe a Gravação. | O bloco Item atual mostra o cartão amarelo «P5 aguardando fita». A frase diz o pool, o drive, a fita que está no drive e há quantos minutos. Velocidade «Parado: sem fita» e tempo restante «Aguardando fita do pool …». O `ingest.log` tem `P5-MON-TAPE-WAIT` (WARNING) no começo e a cada 10 minutos. |
 | HOM-702 | Coloque a fita certa no drive (ou resolva no P5). | O job volta a gravar, o cartão some, a velocidade e o tempo restante voltam, e o log registra `P5-MON-TAPE-OK` com os minutos de espera. |
+| HOM-704 | Com o job parado e o P5 dizendo «Cannot obtain stream» (drive em uso por outro trabalho). | O cartão diz «P5 aguardando drive livre», a velocidade «Parado: drive ocupado» e o log tem `P5-MON-DRIVE-BUSY`. O cartão não some nas checagens do drive («taking inventory») a cada 5 minutos. |
+| HOM-705 | Deixe o app conectado por mais de uma hora com o job parado. | Se o servidor fechar a conexão SSH, o log mostra `LOG-SSH-IDLE` em WARNING (não mais ERROR) e a consulta seguinte reconecta sozinha. |
 | HOM-703 | Deixe o app aberto mais de 10 minutos e procure `APP-ALIVE` no `ingest.log`. | `memoria_mb=` traz um número, não `?`. |
 
 ## M4 — fechamento (cerca de 30 minutos, mais uma noite em paralelo)
